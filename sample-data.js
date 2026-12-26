@@ -1,0 +1,360 @@
+// sample-data.js - Sample Coffee Places and "Mes Cafés" with Extraction Recipes & Taste Ratings
+
+function createKawaBagStickerSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="100%" height="100%">
+    <defs>
+      <filter id="stickerShadow" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#2D211A" flood-opacity="0.18" />
+      </filter>
+    </defs>
+    <!-- White Sticker Die-Cut Border -->
+    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z" 
+          fill="#FFFFFF" stroke="#2D211A" stroke-width="4" stroke-linejoin="round" filter="url(#stickerShadow)"/>
+    
+    <!-- Pouch Body (Pastel Sage Green) -->
+    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z" 
+          fill="#C8D6AF" stroke="#2D211A" stroke-width="3"/>
+    
+    <!-- Heat Seal Top Ridges -->
+    <line x1="80" y1="58" x2="320" y2="58" stroke="#A9B890" stroke-width="2" stroke-dasharray="3,3"/>
+    <line x1="80" y1="68" x2="320" y2="68" stroke="#A9B890" stroke-width="2" stroke-dasharray="3,3"/>
+    <rect x="180" y="50" width="40" height="6" rx="3" fill="#A9B890"/>
+    
+    <!-- Roaster Minimalist Label -->
+    <rect x="95" y="110" width="210" height="260" rx="12" fill="#FFFDF8" stroke="#2D211A" stroke-width="3"/>
+    <text x="200" y="145" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="20" fill="#2D211A">KAWA COFFEE</text>
+    <line x1="120" y1="158" x2="280" y2="158" stroke="#2D211A" stroke-width="2"/>
+    
+    <!-- Coffee Name -->
+    <text x="200" y="190" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="18" fill="#B05B3B">WORKA SAKARO</text>
+    <text x="200" y="210" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="12" fill="#7E7068">ÉTHIOPIE • YIRGACHEFFE</text>
+    
+    <!-- Process Pill -->
+    <rect x="135" y="226" width="130" height="24" rx="12" fill="#FDF0EC" stroke="#B05B3B" stroke-width="1.5"/>
+    <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#B05B3B">ANAÉROBIE NATUREL</text>
+    
+    <!-- Flavor Notes -->
+    <rect x="110" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
+    <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍓 Myrtille</text>
+    
+    <rect x="205" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
+    <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🌸 Jasmin</text>
+    
+    <rect x="110" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
+    <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍑 Pêche</text>
+    
+    <rect x="205" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
+    <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍯 Miel</text>
+    
+    <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Paris • 250g Grains</text>
+    
+    <!-- Aroma Valve -->
+    <circle cx="200" cy="395" r="9" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+    <circle cx="200" cy="395" r="2.5" fill="#2D211A"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createDakBagStickerSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="100%" height="100%">
+    <defs>
+      <filter id="stickerShadow2" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#2D211A" flood-opacity="0.18" />
+      </filter>
+    </defs>
+    <!-- White Sticker Die-Cut Border -->
+    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z" 
+          fill="#FFFFFF" stroke="#2D211A" stroke-width="4" stroke-linejoin="round" filter="url(#stickerShadow2)"/>
+    
+    <!-- Pouch Body (Pastel Rose / Peach) -->
+    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z" 
+          fill="#FFDFD3" stroke="#2D211A" stroke-width="3"/>
+    
+    <line x1="80" y1="58" x2="320" y2="58" stroke="#E8BCAD" stroke-width="2" stroke-dasharray="3,3"/>
+    <line x1="80" y1="68" x2="320" y2="68" stroke="#E8BCAD" stroke-width="2" stroke-dasharray="3,3"/>
+    
+    <rect x="95" y="110" width="210" height="260" rx="14" fill="#FFFFFF" stroke="#2D211A" stroke-width="3"/>
+    <text x="200" y="145" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="19" fill="#2D211A">DAK COFFEE ROASTERS</text>
+    <line x1="120" y1="156" x2="280" y2="156" stroke="#2D211A" stroke-width="2"/>
+    
+    <text x="200" y="190" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="20" fill="#E56B6F">MILKY CAKE</text>
+    <text x="200" y="210" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="12" fill="#7E7068">COLOMBIE • HUILA</text>
+    
+    <rect x="125" y="226" width="150" height="24" rx="12" fill="#FFF2EB" stroke="#E56B6F" stroke-width="1.5"/>
+    <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#E56B6F">THERMAL SHOCK</text>
+    
+    <rect x="110" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
+    <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍂 Cannelle</text>
+    
+    <rect x="205" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
+    <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍰 Cardamome</text>
+    
+    <rect x="110" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
+    <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">✨ Vanille</text>
+    
+    <rect x="205" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
+    <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🥛 Concentré</text>
+    
+    <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Amsterdam • 250g Filter</text>
+    <circle cx="200" cy="395" r="9" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+    <circle cx="200" cy="395" r="2.5" fill="#2D211A"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createCafePlaceKitsuneSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+    <rect width="400" height="300" fill="#FDF7ED" rx="16"/>
+    <path d="M 50,260 L 50,110 Q 90,80 130,110 L 130,260 Z" fill="#E8DEC8" stroke="#2D211A" stroke-width="3"/>
+    <path d="M 150,260 L 150,110 Q 190,80 230,110 L 230,260 Z" fill="#E8DEC8" stroke="#2D211A" stroke-width="3"/>
+    <path d="M 250,260 L 250,110 Q 290,80 330,110 L 330,260 Z" fill="#E8DEC8" stroke="#2D211A" stroke-width="3"/>
+    <polygon points="120,120 260,120 275,155 105,155" fill="#E07A5F" stroke="#2D211A" stroke-width="3"/>
+    <polygon points="140,120 160,120 155,155 135,155" fill="#FFFDF8"/>
+    <polygon points="180,120 200,120 195,155 175,155" fill="#FFFDF8"/>
+    <polygon points="220,120 240,120 235,155 215,155" fill="#FFFDF8"/>
+    <rect x="145" y="90" width="90" height="25" rx="5" fill="#FFFFFF" stroke="#2D211A" stroke-width="2"/>
+    <text x="190" y="107" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="11" fill="#2D211A">KITSUNÉ</text>
+    <ellipse cx="190" cy="235" rx="35" ry="12" fill="#FFFFFF" stroke="#2D211A" stroke-width="2.5"/>
+    <line x1="190" y1="247" x2="190" y2="280" stroke="#2D211A" stroke-width="3"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createCafePlacePartisanSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+    <rect width="400" height="300" fill="#F4EFEB" rx="16"/>
+    <rect x="60" y="70" width="280" height="190" rx="6" fill="#2E231C" stroke="#2D211A" stroke-width="3"/>
+    <rect x="80" y="110" width="110" height="130" fill="#DCE7E9" stroke="#FFFDF8" stroke-width="2"/>
+    <rect x="210" y="110" width="110" height="150" fill="#E6EEF0" stroke="#FFFDF8" stroke-width="2"/>
+    <rect x="110" y="80" width="180" height="22" rx="4" fill="#1C1511"/>
+    <text x="200" y="96" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="13" fill="#F2CC8F">PARTISAN CAFÉ</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createCafePlaceTenBellesSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+    <rect width="400" height="300" fill="#F0F7F6" rx="16"/>
+    <rect x="50" y="80" width="300" height="180" rx="8" fill="#3D5A5B" stroke="#2D211A" stroke-width="3"/>
+    <polygon points="40,80 360,80 375,120 25,120" fill="#E8B44F" stroke="#2D211A" stroke-width="2.5"/>
+    <rect x="90" y="135" width="100" height="110" rx="4" fill="#E6F2F2" stroke="#2D211A" stroke-width="2"/>
+    <rect x="210" y="135" width="100" height="125" rx="4" fill="#D5E8E8" stroke="#2D211A" stroke-width="2"/>
+    <rect x="130" y="90" width="140" height="24" rx="4" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+    <text x="200" y="107" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="13" fill="#3D5A5B">TEN BELLES</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createCafePlaceDreaminSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+    <rect width="400" height="300" fill="#FDF8F2" rx="16"/>
+    <rect x="70" y="85" width="260" height="175" rx="6" fill="#4A3B32" stroke="#2D211A" stroke-width="3"/>
+    <rect x="95" y="125" width="95" height="120" rx="4" fill="#FFF6EB" stroke="#2D211A" stroke-width="2"/>
+    <rect x="210" y="125" width="95" height="135" rx="4" fill="#FFFBF5" stroke="#2D211A" stroke-width="2"/>
+    <rect x="120" y="95" width="160" height="22" rx="4" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+    <text x="200" y="111" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="12" fill="#B05B3B">DREAMIN MAN</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const SAMPLE_COFFEES = [
+  // 1. MON CAFÉ (Rank #1) - Kawa Coffee Worka Sakaro
+  {
+    id: 'bag-kawa-worka',
+    entryType: 'bag',
+    name: 'Worka Sakaro - Anaerobic Natural',
+    roaster: 'Kawa Coffee',
+    cafeName: 'Kawa Coffee (Paris)',
+    origin: 'Éthiopie, Gedeb, Yirgacheffe',
+    process: 'Anaérobie Naturel',
+    variety: 'Heirloom / Dega',
+    altitude: '2000m - 2200m',
+    roastDate: '2026-10-01',
+    location: 'Paris, France',
+    date: '2026-10-08',
+    rating: 5.0,
+    tasteRating: 5.0,
+    aromaRating: 5.0,
+    extraction: {
+      method: 'V60 / Pour Over',
+      dose: 15,
+      water: 250,
+      ratio: '1:16.7',
+      grind: 'Comandante 22 clics (Moyen-Fin)',
+      temp: 92,
+      time: '2m40s',
+      notes: 'Bloom 45s avec 50g d\'eau, puis 2 coulées régulières de 100g. Eau filtrée Volvic.'
+    },
+    brewMethod: 'V60 / Pour Over',
+    roast: 'Light',
+    price: 16.50,
+    currency: '€',
+    notes: 'Une bombe aromatique ! Explosion de myrtille mûre, jasmin délicat et finale sucrée au miel. Une de mes plus belles tasses de l\'année.',
+    tags: ['Myrtille', 'Jasmin', 'Pêche', 'Miel', 'Floral', 'Fruité'],
+    flavorProfile: {
+      acidity: 5,
+      sweetness: 5,
+      body: 3,
+      vibe: 5
+    },
+    favorite: true,
+    photo: createKawaBagStickerSVG(),
+    cutoutPhoto: createKawaBagStickerSVG(),
+    isCutout: true
+  },
+
+  // 2. MON CAFÉ (Rank #2) - Dak Coffee Roasters Milky Cake
+  {
+    id: 'bag-dak-milky-cake',
+    entryType: 'bag',
+    name: 'Milky Cake - Cinnamon & Passionfruit',
+    roaster: 'Dak Coffee Roasters',
+    cafeName: 'Dak Roasters (Amsterdam)',
+    origin: 'Colombie, Huila',
+    process: 'Thermal Shock Maceration',
+    variety: 'Castillo',
+    altitude: '1750m',
+    roastDate: '2026-09-25',
+    location: 'Amsterdam, Pays-Bas',
+    date: '2026-09-29',
+    rating: 4.9,
+    tasteRating: 4.8,
+    aromaRating: 5.0,
+    extraction: {
+      method: 'Aeropress',
+      dose: 18,
+      water: 200,
+      ratio: '1:11.1',
+      grind: 'Mouture Moyenne',
+      temp: 88,
+      time: '2m15s',
+      notes: 'Méthode inversée, infusion 1m30 puis pressage lent sur 40s.'
+    },
+    brewMethod: 'Aeropress',
+    roast: 'Light',
+    price: 18.00,
+    currency: '€',
+    notes: 'Profil gourmand incroyable : arômes de cannelle chaude, gâteau à la cardamome et fruit de la passion. Texture soyeuse.',
+    tags: ['Cannelle', 'Cardamome', 'Vanille', 'Fruit de la Passion', 'Crémeux'],
+    flavorProfile: {
+      acidity: 3,
+      sweetness: 5,
+      body: 5,
+      vibe: 5
+    },
+    favorite: true,
+    photo: createDakBagStickerSVG(),
+    cutoutPhoto: createDakBagStickerSVG(),
+    isCutout: true
+  },
+
+  // 3. SPECIALTY COFFEE - Café Kitsuné Palais Royal
+  {
+    id: 'place-kitsune',
+    entryType: 'place',
+    name: 'Café Kitsuné - Palais Royal',
+    cafeName: 'Café Kitsuné',
+    location: '51 Galerie de Montpensier, 75001 Paris',
+    mapsUrl: 'https://www.google.com/maps/place/Caf%C3%A9+Kitsun%C3%A9+Palais+Royal/@48.865362,2.337197,17z',
+    lat: 48.865362,
+    lng: 2.337197,
+    date: '2026-10-10',
+    rating: 4.9,
+    vibeRating: 5,
+    brewMethod: 'Espresso & Filter',
+    drinksTasted: 'Matcha Latte glacé, Espresso Éthiopie floral, Sablé Renard',
+    price: 6.50,
+    currency: '€',
+    notes: 'Magnifique terrasse sous les arcades du Palais Royal. Espresso vif et floral, sablé signature en forme de renard délicieux. Cadre ultra apaisant.',
+    tags: ['Palais Royal', 'Terrasse', 'Specialty', 'Matcha', 'Cozy'],
+    flavorProfile: {
+      vibe: 5
+    },
+    favorite: true,
+    photo: createCafePlaceKitsuneSVG(),
+    isCutout: false
+  },
+
+  // 4. SPECIALTY COFFEE - Partisan Café Artisanal
+  {
+    id: 'place-partisan',
+    entryType: 'place',
+    name: 'Partisan Café Artisanal',
+    cafeName: 'Partisan Café',
+    location: '36 Rue de Turbigo, 75003 Paris',
+    mapsUrl: 'https://www.google.com/maps/place/Partisan+Caf%C3%A9+Artisanal/@48.865322,2.355182,17z',
+    lat: 48.865322,
+    lng: 2.355182,
+    date: '2026-09-20',
+    rating: 4.8,
+    vibeRating: 5,
+    brewMethod: 'Flat White & Cold Brew',
+    drinksTasted: 'Oat Flat White, Cold Brew Tonic au pamplemousse',
+    price: 6.00,
+    currency: '€',
+    notes: 'Grand espace industriel animé avec l\'énorme torréfacteur Giesen visible au fond. Baristas passionnés, latte art impeccable.',
+    tags: ['Arts et Métiers', 'Torréfacteur', 'Flat White', 'Spacieux', 'Terrasse'],
+    flavorProfile: {
+      vibe: 5
+    },
+    favorite: false,
+    photo: createCafePlacePartisanSVG(),
+    isCutout: false
+  },
+
+  // 5. SPECIALTY COFFEE - Ten Belles Canal Saint-Martin
+  {
+    id: 'place-tenbelles',
+    entryType: 'place',
+    name: 'Ten Belles - Canal Saint-Martin',
+    cafeName: 'Ten Belles',
+    location: '10 Rue de la Grange aux Belles, 75010 Paris',
+    mapsUrl: 'https://www.google.com/maps/place/Ten+Belles/@48.872627,2.364654,17z',
+    lat: 48.872627,
+    lng: 2.364654,
+    date: '2026-10-02',
+    rating: 4.9,
+    vibeRating: 5,
+    brewMethod: 'V60 & Espresso',
+    drinksTasted: 'Filter V60 Kenya Karatu, Cinnamon Roll maison',
+    price: 7.00,
+    currency: '€',
+    notes: 'L\'un des pionniers du café de spécialité à Paris ! Ambiance cool à deux pas du Canal Saint-Martin. Café Kenya juteux et acidulé, pâtisseries dingues.',
+    tags: ['Canal Saint-Martin', 'V60', 'Cinnamon Roll', 'Specialty', 'Pionnier'],
+    flavorProfile: {
+      vibe: 5
+    },
+    favorite: true,
+    photo: createCafePlaceTenBellesSVG(),
+    isCutout: false
+  },
+
+  // 6. SPECIALTY COFFEE - DREAMIN MAN
+  {
+    id: 'place-dreaminman',
+    entryType: 'place',
+    name: 'DREAMIN MAN',
+    cafeName: 'DREAMIN MAN',
+    location: '140 Rue Amelot, 75011 Paris',
+    mapsUrl: 'https://www.google.com/maps/place/DREAMIN+MAN/@48.862412,2.369842,17z',
+    lat: 48.862412,
+    lng: 2.369842,
+    date: '2026-09-28',
+    rating: 5.0,
+    vibeRating: 5,
+    brewMethod: 'Pour Over & Flat White',
+    drinksTasted: 'Pour Over Geisha Colombie, Tarte Tatin',
+    price: 8.00,
+    currency: '€',
+    notes: 'Micro-café intime et poétique inspiré des kissaten tokyoïtes. Yuichiro prépare chaque tasse avec une minutie absolue. Tarte tatin légendaire.',
+    tags: ['Oberkampf', 'Kissaten', 'Geisha', 'Pâtisserie', 'Intime', 'Cozy'],
+    flavorProfile: {
+      vibe: 5
+    },
+    favorite: true,
+    photo: createCafePlaceDreaminSVG(),
+    isCutout: false
+  }
+];
+
+window.SAMPLE_COFFEES = SAMPLE_COFFEES;

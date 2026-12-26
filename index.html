@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>KohiLog ☕ Specialty Coffee & Mes Cafés Aesthetic</title>
+  <meta name="description" content="Carnet minimaliste et kawaii pour photographier, noter, classer et cartographier vos Specialty Coffees et vos cafés en grains.">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KohiLog">
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner container">
+        <div class="brand">
+          <!-- Mascot Kawaii Coffee Cup SVG -->
+          <div class="brand-mascot-kawaii" id="mascotBtn" title="Tape amicale à Moka la tasse kawaii !">
+            <svg class="kawaii-cup-svg" viewBox="0 0 64 64" width="52" height="52">
+              <g class="steam-group">
+                <path d="M 28,14 Q 25,7 28,2" stroke="#E07A5F" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8" class="steam-path s1"/>
+                <path d="M 36,15 Q 39,8 35,3" stroke="#E07A5F" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8" class="steam-path s2"/>
+                <text x="38" y="8" font-size="7" fill="#E56B6F" class="steam-heart">♡</text>
+              </g>
+              <ellipse cx="32" cy="58" rx="26" ry="5" fill="#EADBC8" stroke="#2D211A" stroke-width="3"/>
+              <path d="M 44,28 C 58,28 58,46 44,46" fill="none" stroke="#2D211A" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M 44,30 C 54,30 54,44 44,44" fill="none" stroke="#FFF7ED" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M 12,20 L 52,20 C 52,20 50,54 32,54 C 14,54 12,20 12,20 Z" fill="#FFFDF8" stroke="#2D211A" stroke-width="3.5" stroke-linejoin="round"/>
+              <ellipse cx="32" cy="20" rx="20" ry="5" fill="#8C532B" stroke="#2D211A" stroke-width="3"/>
+              <ellipse cx="32" cy="20" rx="16" ry="3.5" fill="#D9A066"/>
+              <ellipse cx="23" cy="33" rx="3.5" ry="4" fill="#2D211A"/>
+              <circle cx="22" cy="31.5" r="1.5" fill="#FFFFFF"/>
+              <circle cx="24.5" cy="34.5" r="0.8" fill="#FFFFFF"/>
+              <ellipse cx="41" cy="33" rx="3.5" ry="4" fill="#2D211A"/>
+              <circle cx="40" cy="31.5" r="1.5" fill="#FFFFFF"/>
+              <circle cx="42.5" cy="34.5" r="0.8" fill="#FFFFFF"/>
+              <ellipse cx="17" cy="38" rx="3.2" ry="2" fill="#FFAAA6" opacity="0.85"/>
+              <ellipse cx="47" cy="38" rx="3.2" ry="2" fill="#FFAAA6" opacity="0.85"/>
+              <path d="M 29,38 Q 32,42 35,38" fill="none" stroke="#2D211A" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="brand-text">
+            <h1 class="brand-title">KohiLog <span class="badge-cute">コーヒー</span></h1>
+            <p class="brand-subtitle">vos adresses Specialty Coffee & vos dégustations</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="installPwaBtn" class="btn btn-secondary btn-pill btn-install-pwa" style="display: none;" title="Installer KohiLog sur votre téléphone">
+            <span>📲</span>
+            <span class="btn-text">Installer l'app</span>
+          </button>
+          <button id="openNewEntryBtn" class="btn btn-primary btn-pill">
+            <span class="btn-icon">✨</span>
+            <span class="btn-text">+ Nouveau Log</span>
+          </button>
+          <button id="openDataModalBtn" class="btn btn-secondary btn-icon-only" title="Sauvegarde & Données">
+            💾
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs & Stats Ticker -->
+    <section class="sub-nav container">
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="all">
+          <span class="tab-emoji">☕</span>
+          <span>Tous</span>
+          <span class="count-pill" id="totalAllBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="places">
+          <span class="tab-emoji">🏬</span>
+          <span>Specialty Coffee</span>
+          <span class="count-pill" id="totalPlacesBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="bags">
+          <span class="tab-emoji">🫘</span>
+          <span>Mes Cafés</span>
+          <span class="count-pill" id="totalBagsBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="stats">
+          <span class="tab-emoji">📊</span>
+          <span>Statistiques</span>
+        </button>
+      </div>
+
+      <!-- Quick Ticker -->
+      <div class="stats-ticker">
+        <div class="ticker-item">
+          <span class="ticker-label">Note Moyenne</span>
+          <span class="ticker-value" id="statAvgRating">0.0</span>
+          <span class="ticker-star">★</span>
+        </div>
+        <div class="ticker-divider"></div>
+        <div class="ticker-item">
+          <span class="ticker-label">Top Lieu</span>
+          <span class="ticker-value text-truncate" id="statFavoriteCafe">-</span>
+        </div>
+        <div class="ticker-divider"></div>
+        <div class="ticker-item">
+          <span class="ticker-label">Mes Cafés</span>
+          <span class="ticker-value" id="statBagsCount">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="container main-content">
+
+      <!-- TOOLBAR: SEARCH & SORT -->
+      <section class="filter-toolbar" id="filterToolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Rechercher un café, lieu, torréfacteur, ville ou arôme..." autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search-btn" style="display: none;">×</button>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="select-wrapper">
+            <select id="sortSelect" class="custom-select">
+              <option value="rating-desc">⭐ Mieux notés</option>
+              <option value="taste-desc">👅 Meilleur Goût</option>
+              <option value="aroma-desc">👃 Meilleurs Arômes</option>
+              <option value="date-desc">🕒 Plus récents</option>
+              <option value="date-asc">⏳ Plus anciens</option>
+              <option value="name-asc">🔤 Nom (A-Z)</option>
+              <option value="place-asc">🏬 Lieu / Torréfacteur (A-Z)</option>
+            </select>
+          </div>
+
+          <button id="favFilterBtn" class="btn btn-filter" title="Favoris uniquement">
+            <span class="heart-icon">🤍</span>
+            <span>Favoris</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- CONTEXT-AWARE CHIPS WRAPPER -->
+      <div class="chips-scroll-wrap" id="chipsScrollWrap">
+        <div class="brew-filter-chips" id="contextFilterChips"></div>
+      </div>
+
+      <!-- VIEW 1: TOUS LES LOGS (GRID) -->
+      <section id="view-all" class="view-section active">
+        <div id="allGrid" class="coffee-grid"></div>
+
+        <div id="emptyState" class="empty-state" style="display: none;">
+          <div class="empty-mascot">☕✨</div>
+          <h3 class="empty-title">Aucun log trouvé !</h3>
+          <p class="empty-desc">Enregistrez un Specialty Coffee visité ou ajoutez un de vos cafés favoris.</p>
+          <button id="emptyAddBtn" class="btn btn-primary btn-pill">+ Ajouter mon premier log</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SPECIALTY COFFEE PLACES (CARDS & INTERACTIVE MAP) -->
+      <section id="view-places" class="view-section">
+        <div class="section-heading">
+          <div>
+            <h2 class="section-title">🏬 Vos Adresses Specialty Coffee</h2>
+            <p class="section-subtitle">Vos cafés favoris avec accès direct Google Maps et carte interactive</p>
+          </div>
+          <div class="section-actions-row">
+            <div class="sub-mode-switcher">
+              <button type="button" class="mode-btn active" id="btnPlacesModeCards" title="Vue Cartes">🗂️ Cartes</button>
+              <button type="button" class="mode-btn" id="btnPlacesModeMap" title="Carte Interactive">🗺️ Carte Interactive</button>
+            </div>
+            <button class="btn btn-primary btn-sm btn-pill" id="quickAddPlaceBtn">+ Nouveau Specialty Coffee</button>
+          </div>
+        </div>
+
+        <!-- Mode 1: Cartes des Endroits -->
+        <div id="placesGrid" class="places-grid"></div>
+
+        <!-- Mode 2: Carte Interactive Leaflet -->
+        <div id="placesMapView" class="places-map-container" style="display: none;">
+          <div class="map-controls-toolbar">
+            <div class="map-filter-group">
+              <button type="button" class="btn btn-sm btn-filter active" id="btnMapFilterAll">
+                Tous les Specialty Coffees (<span id="mapCountAll">0</span>)
+              </button>
+              <button type="button" class="btn btn-sm btn-filter" id="btnMapFilterFav">
+                <span class="heart-icon">❤️</span> Aimés uniquement (<span id="mapCountFav">0</span>)
+              </button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnMapRecenter">
+              📍 Recentrer la carte
+            </button>
+          </div>
+          <div id="placesMapLeaflet" class="leaflet-map-element"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MES CAFÉS (COLLECTION & RANKING) -->
+      <section id="view-bags" class="view-section">
+        <div class="section-heading">
+          <div>
+            <h2 class="section-title">🫘 Mes Cafés & Dégustations</h2>
+            <p class="section-subtitle">Vos cafés en grains, notes de goût, arômes & recettes d'extraction</p>
+          </div>
+          <div class="section-actions-row">
+            <div class="sub-mode-switcher">
+              <button type="button" class="mode-btn active" id="btnModeGallery" title="Vue Galerie">🗂️ Galerie</button>
+              <button type="button" class="mode-btn" id="btnModeRanking" title="Classement / Ranking">🏆 Classement</button>
+            </div>
+            <button class="btn btn-primary btn-sm btn-pill" id="quickAddBagBtn">+ Ajouter un Café</button>
+          </div>
+        </div>
+
+        <div id="bagsGrid" class="bags-collection-grid"></div>
+        <div id="bagsRankingLeaderboard" class="ranking-leaderboard" style="display: none;"></div>
+      </section>
+
+      <!-- VIEW 4: STATISTIQUES -->
+      <section id="view-stats" class="view-section">
+        <div class="section-heading">
+          <div>
+            <h2 class="section-title">📊 Votre Profil Café & Dégustation</h2>
+            <p class="section-subtitle">Statistiques calculées sur vos endroits et cafés</p>
+          </div>
+        </div>
+
+        <div class="stats-dashboard">
+          <div class="stat-card stat-accent-terracotta">
+            <span class="stat-emoji">☕</span>
+            <span class="stat-num" id="statsTotalLogs">0</span>
+            <span class="stat-desc">Total Dégustations</span>
+          </div>
+
+          <div class="stat-card stat-accent-honey">
+            <span class="stat-emoji">🏬</span>
+            <span class="stat-num" id="statsTotalPlaces">0</span>
+            <span class="stat-desc">Specialty Coffees</span>
+          </div>
+
+          <div class="stat-card stat-accent-matcha">
+            <span class="stat-emoji">🫘</span>
+            <span class="stat-num" id="statsTotalBags">0</span>
+            <span class="stat-desc">Mes Cafés Notés</span>
+          </div>
+
+          <div class="stat-card stat-accent-berry">
+            <span class="stat-emoji">⭐</span>
+            <span class="stat-num" id="statsScoreAverage">0.0</span>
+            <span class="stat-desc">Note Moyenne Globale</span>
+          </div>
+        </div>
+
+        <div class="stats-panels-grid">
+          <div class="panel-box">
+            <h3 class="panel-title">⭐ Distribution des Notes</h3>
+            <div id="ratingDistribution" class="rating-dist-list"></div>
+          </div>
+
+          <div class="panel-box">
+            <h3 class="panel-title">🏷️ Torréfacteurs & Lieux Populaires</h3>
+            <div id="roastersDistribution" class="brew-dist-list"></div>
+          </div>
+
+          <div class="panel-box span-2">
+            <h3 class="panel-title">🍓 Arômes & Profils de Goût (#Tags)</h3>
+            <div id="flavorCloud" class="flavor-cloud"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer container">
+      <p class="footer-note">Créé avec amour ☕ pour les passionnés de café • Flat & Cute Kawaii Design</p>
+      <div class="footer-links">
+        <button id="footerResetBtn" class="footer-btn">Recharger les exemples</button>
+        <span class="bullet">•</span>
+        <button id="footerBackupBtn" class="footer-btn">Exporter / Sauvegarder</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. MODAL D'AJOUT / ÉDITION -->
+  <div id="coffeeModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card modal-form-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-emoji" id="modalEmojiIcon">✨</span>
+          <h2 class="modal-title" id="coffeeModalTitle">Enregistrer</h2>
+        </div>
+        <button class="modal-close-btn" id="closeCoffeeModalBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <!-- TYPE SWITCHER TABS -->
+      <div class="log-type-switcher">
+        <button type="button" class="type-switch-btn active" data-type="place" id="switchTypePlace">
+          <span class="type-icon">☕</span>
+          <span>Specialty Coffee (Lieu)</span>
+        </button>
+        <button type="button" class="type-switch-btn" data-type="bag" id="switchTypeBag">
+          <span class="type-icon">🫘</span>
+          <span>Mon Café (Grains / Sachet)</span>
+        </button>
+      </div>
+
+      <form id="coffeeForm" class="coffee-form" novalidate>
+        <input type="hidden" id="entryTypeInput" value="place">
+        <input type="hidden" id="entryId">
+
+        <!-- ================= SECTION A: CHAMPS SPECIALTY COFFEE (LIEU) ================= -->
+        <div id="fieldsSectionPlace" class="fields-section">
+          <input type="hidden" id="placeLatInput">
+          <input type="hidden" id="placeLngInput">
+
+          <!-- Recherche principale par nom (remplit tout automatiquement) -->
+          <div class="form-group maps-input-group place-autocomplete-group">
+            <div class="maps-header-row">
+              <label for="placeNameInput" class="form-label">
+                <span>☕ Nom du Specialty Coffee *</span>
+                <span class="label-badge badge-magic">Auto-remplissage ✨</span>
+              </label>
+              <button type="button" id="searchMapsBtn" class="btn btn-secondary btn-xs">
+                🔍 Voir sur Maps
+              </button>
+            </div>
+            <div class="place-name-input-row">
+              <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Tapez le nom du café (ex: Ten Belles, Café Kitsuné, Kawa)...">
+              <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Rechercher et remplir automatiquement l'adresse et Google Maps">
+                ✨ Remplir
+              </button>
+            </div>
+            <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
+            <p class="input-hint">Tapez simplement le nom (ou collez un lien Maps) : l'adresse, le lien Google Maps et la position sur la carte se remplissent automatiquement !</p>
+          </div>
+
+          <div id="placeAutofillBanner" class="autofill-status-banner" style="display: none;">
+            <span id="placeAutofillText">✨ Fiche pré-remplie automatiquement !</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="placeLocationInput" class="form-label">Adresse / Quartier / Ville</label>
+              <input type="text" id="placeLocationInput" class="form-input" placeholder="ex: 51 Galerie de Montpensier, 75001 Paris">
+            </div>
+
+            <div class="form-group">
+              <label for="placeDrinksInput" class="form-label">Boissons & Douceurs dégustées</label>
+              <input type="text" id="placeDrinksInput" class="form-input" placeholder="ex: Flat white avoine, V60 Éthiopie, Cookie matcha">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <div class="rating-label-row">
+                <label class="form-label">🪴 Ambiance & Vibe du Lieu</label>
+                <span class="rating-micro-val" id="placeVibeBadge">5/5</span>
+              </div>
+              <input type="range" id="placeVibeInput" min="1" max="5" value="5" class="cute-range">
+            </div>
+
+            <div class="form-group maps-optional-wrap">
+              <details id="mapsOptionalDetails" class="maps-optional-details">
+                <summary class="maps-optional-summary">
+                  <span>🔗 Lien Google Maps <span id="mapsLinkedPill" class="maps-linked-pill" style="display: none;">✓ Lié</span></span>
+                  <span class="maps-summary-chevron">Optionnel ▾</span>
+                </summary>
+                <div class="maps-optional-body">
+                  <div class="maps-input-wrapper">
+                    <input type="url" id="mapsUrlInput" class="form-input" placeholder="Coller un lien Google Maps (optionnel)...">
+                    <button type="button" id="extractMapsBtn" class="btn btn-secondary btn-sm btn-extract" title="Extraire depuis le lien Maps">
+                      ⚡ Extraire
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SECTION B: CHAMPS MON CAFÉ ================= -->
+        <div id="fieldsSectionBag" class="fields-section" style="display: none;">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="bagNameInput" class="form-label">Nom du Café / Lot *</label>
+              <input type="text" id="bagNameInput" class="form-input" placeholder="ex: Worka Sakaro, Milky Cake, El Paraiso">
+            </div>
+
+            <div class="form-group">
+              <label for="bagRoasterInput" class="form-label">Torréfacteur *</label>
+              <input type="text" id="bagRoasterInput" class="form-input" placeholder="ex: Kawa Coffee, Dak Roasters, Nomad, Lomi">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="bagOriginInput" class="form-label">Origine & Région</label>
+              <input type="text" id="bagOriginInput" class="form-input" placeholder="ex: Éthiopie, Yirgacheffe ou Colombie, Huila">
+            </div>
+
+            <div class="form-group">
+              <label for="bagProcessInput" class="form-label">Traitement / Process</label>
+              <select id="bagProcessInput" class="form-input">
+                <option value="Lavé (Washed)">Lavé (Washed)</option>
+                <option value="Naturel">Naturel (Natural)</option>
+                <option value="Anaérobie Naturel" selected>Anaérobie Naturel</option>
+                <option value="Honey">Honey</option>
+                <option value="Thermal Shock">Thermal Shock</option>
+                <option value="Infusé / Co-fermenté">Infusé / Co-fermenté</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="bagVarietyInput" class="form-label">Variété</label>
+              <input type="text" id="bagVarietyInput" class="form-input" placeholder="ex: Geisha, Bourbon, Castillo, Heirloom">
+            </div>
+
+            <div class="form-group">
+              <label for="bagRoastDateInput" class="form-label">Date de torréfaction</label>
+              <input type="date" id="bagRoastDateInput" class="form-input">
+            </div>
+          </div>
+
+          <!-- PARAMÈTRES D'EXTRACTION / RECETTE -->
+          <div class="extraction-params-box">
+            <div class="extraction-header">
+              <span class="extraction-title">⚙️ Paramètres d'Extraction & Recette</span>
+              <span class="ratio-badge" id="extractionRatioBadge">Ratio 1:16.7</span>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="bagBrewMethodInput" class="form-label">Méthode</label>
+                <select id="bagBrewMethodInput" class="form-input">
+                  <option value="V60 / Pour Over" selected>V60 / Pour Over</option>
+                  <option value="Espresso">Espresso</option>
+                  <option value="Aeropress">Aeropress</option>
+                  <option value="Chemex">Chemex</option>
+                  <option value="French Press">Piston / French Press</option>
+                  <option value="Cold Brew">Cold Brew</option>
+                  <option value="Moka Pot">Cafetière Italienne</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="extractDoseInput" class="form-label">Dose (g)</label>
+                <input type="number" step="0.1" id="extractDoseInput" class="form-input" placeholder="ex: 15" value="15">
+              </div>
+
+              <div class="form-group">
+                <label for="extractWaterInput" class="form-label">Eau / Rendement (g)</label>
+                <input type="number" step="1" id="extractWaterInput" class="form-input" placeholder="ex: 250" value="250">
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="extractGrindInput" class="form-label">Mouture / Clics</label>
+                <input type="text" id="extractGrindInput" class="form-input" placeholder="ex: 22 clics, Moyen-Fin">
+              </div>
+
+              <div class="form-group">
+                <label for="extractTempInput" class="form-label">Température (°C)</label>
+                <input type="number" id="extractTempInput" class="form-input" placeholder="ex: 93" value="93">
+              </div>
+
+              <div class="form-group">
+                <label for="extractTimeInput" class="form-label">Temps d'extraction</label>
+                <input type="text" id="extractTimeInput" class="form-input" placeholder="ex: 2m45s">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= PHOTO SECTION (AVEC APERÇU GOOGLE MAPS) ================= -->
+        <div class="form-section photo-picker-section">
+          <div class="photo-header-row">
+            <label class="form-label" id="photoSectionLabel">Photo du Lieu ou Sachet</label>
+            <span class="label-badge" id="photoBadgeTag">📸 Aesthetic Snap</span>
+          </div>
+
+          <div class="photo-preview-box" id="photoPreviewContainer">
+            <img id="photoPreviewImg" src="" alt="Aperçu photo" style="display: none;">
+            <div class="photo-placeholder" id="photoPlaceholder">
+              <span class="placeholder-icon" id="photoPlaceholderIcon">📸</span>
+              <p class="placeholder-title" id="photoPlaceholderTitle">Prenez une photo ou générez l'image Maps</p>
+              <p class="placeholder-sub" id="photoPlaceholderSub">Pour un lieu, vous pouvez utiliser la carte Google Maps !</p>
+            </div>
+            <div id="cutoutActiveBadge" class="cutout-active-badge" style="display: none;">
+              ✨ Détouré & Effet Sticker
+            </div>
+          </div>
+
+          <div class="photo-actions-row">
+            <button type="button" id="startCameraBtn" class="btn btn-secondary btn-sm">
+              <span>📷</span> Prendre Photo
+            </button>
+            <label class="btn btn-secondary btn-sm upload-file-btn">
+              <span>📁</span> Choisir Image
+              <input type="file" id="filePhotoInput" accept="image/*" style="display: none;">
+            </label>
+            <!-- Google Maps Snapshot Image Button for places -->
+            <button type="button" id="btnMapsPhoto" class="btn btn-secondary btn-sm" title="Prendre un aperçu Google Maps">
+              <span>🗺️</span> Aperçu Carte Maps
+            </button>
+            <!-- Cutout Studio Button for bags -->
+            <button type="button" id="openCutoutStudioBtn" class="btn btn-primary btn-sm btn-cutout" style="display: none;">
+              <span>✂️</span> Détourer le Sachet
+            </button>
+            <button type="button" id="doodlePhotoBtn" class="btn btn-secondary btn-sm" title="Générer un dessin mignon">
+              <span>🎨</span> Doodle
+            </button>
+            <button type="button" id="removePhotoBtn" class="btn btn-outline-danger btn-sm" style="display: none;">
+              <span>🗑️</span> Retirer
+            </button>
+          </div>
+          <input type="hidden" id="photoDataUrl">
+          <input type="hidden" id="isCutoutInput" value="false">
+        </div>
+
+        <!-- ================= NOTES & NOTATION ================= -->
+        <div class="rating-box-container">
+          <div class="form-group rating-form-group">
+            <div class="rating-label-row">
+              <label class="form-label" id="ratingLabelText">Note Globale *</label>
+              <span class="rating-number-badge" id="ratingValueBadge">5.0 / 5</span>
+            </div>
+            <div class="beans-rating-selector" id="beansRatingSelector">
+              <button type="button" class="bean-star active" data-rating="1">★</button>
+              <button type="button" class="bean-star active" data-rating="2">★</button>
+              <button type="button" class="bean-star active" data-rating="3">★</button>
+              <button type="button" class="bean-star active" data-rating="4">★</button>
+              <button type="button" class="bean-star active" data-rating="5">★</button>
+            </div>
+            <input type="hidden" id="ratingInput" value="5.0">
+          </div>
+
+          <!-- Notes Goût & Arômes (Mes Cafés uniquement) -->
+          <div id="sensoryScoresRow" class="form-grid-2" style="display: none;">
+            <div class="form-group micro-score-box">
+              <div class="rating-label-row">
+                <label class="form-label">👅 Note de Goût / Saveur</label>
+                <span class="rating-micro-val" id="tasteValueBadge">5.0</span>
+              </div>
+              <input type="range" id="ratingTaste" min="1" max="5" step="0.5" value="5" class="cute-range">
+            </div>
+
+            <div class="form-group micro-score-box">
+              <div class="rating-label-row">
+                <label class="form-label">👃 Note d'Arômes au Nez</label>
+                <span class="rating-micro-val" id="aromaValueBadge">5.0</span>
+              </div>
+              <input type="range" id="ratingAroma" min="1" max="5" step="0.5" value="5" class="cute-range">
+            </div>
+          </div>
+        </div>
+
+        <!-- Profil Sensoriel (Mes Cafés uniquement) -->
+        <div class="form-group flavor-sliders-box" id="flavorSlidersBox" style="display: none;">
+          <label class="form-label">Profil Sensoriel & Équilibre <span class="label-badge">Échelle 1-5</span></label>
+          
+          <div class="slider-row">
+            <span class="slider-label">🍋 Acidité / Éclat</span>
+            <input type="range" id="sliderAcidity" min="1" max="5" value="3" class="cute-range">
+            <span class="slider-val" id="valAcidity">3</span>
+          </div>
+
+          <div class="slider-row">
+            <span class="slider-label">🍯 Sucrosité</span>
+            <input type="range" id="sliderSweetness" min="1" max="5" value="4" class="cute-range">
+            <span class="slider-val" id="valSweetness">4</span>
+          </div>
+
+          <div class="slider-row">
+            <span class="slider-label">🥛 Corps / Texture</span>
+            <input type="range" id="sliderBody" min="1" max="5" value="4" class="cute-range">
+            <span class="slider-val" id="valBody">4</span>
+          </div>
+
+          <div class="slider-row" id="rowVibeSlider">
+            <span class="slider-label" id="labelVibeSlider">✨ Finale en bouche</span>
+            <input type="range" id="sliderVibe" min="1" max="5" value="5" class="cute-range">
+            <span class="slider-val" id="valVibe">5</span>
+          </div>
+        </div>
+
+        <!-- Date & Prix -->
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="dateInput" class="form-label">Date</label>
+            <input type="date" id="dateInput" class="form-input">
+          </div>
+
+          <div class="form-group">
+            <label for="priceInput" class="form-label">Prix</label>
+            <div class="price-input-wrapper">
+              <select id="currencyInput" class="currency-select">
+                <option value="€">€</option>
+                <option value="$">$</option>
+                <option value="£">£</option>
+                <option value="¥">¥</option>
+                <option value="CHF">CHF</option>
+              </select>
+              <input type="number" step="0.01" min="0" id="priceInput" class="form-input" placeholder="ex: 5.50 ou 16.00">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div class="form-group">
+          <label class="form-label">Notes & Tags</label>
+          <div class="preset-tags" id="presetTagsContainer">
+            <span class="preset-tag" data-tag="Terrasse">☀️ Terrasse</span>
+            <span class="preset-tag" data-tag="Cozy">🛋️ Cozy</span>
+            <span class="preset-tag" data-tag="Specialty">☕ Specialty</span>
+            <span class="preset-tag" data-tag="Floral">🌸 Floral</span>
+            <span class="preset-tag" data-tag="Fruité">🍓 Fruité</span>
+            <span class="preset-tag" data-tag="Agrumes">🍋 Agrumes</span>
+            <span class="preset-tag" data-tag="Chocolat">🍫 Chocolat</span>
+            <span class="preset-tag" data-tag="Pêche">🍑 Pêche</span>
+            <span class="preset-tag" data-tag="Myrtille">🫐 Myrtille</span>
+            <span class="preset-tag" data-tag="Caramel">🍯 Caramel</span>
+          </div>
+
+          <div class="tags-input-row">
+            <input type="text" id="customTagInput" class="form-input" placeholder="Ajouter un tag personnalisé (Entrée)...">
+            <button type="button" id="addCustomTagBtn" class="btn btn-secondary btn-sm">Ajouter</button>
+          </div>
+          <div class="selected-tags-list" id="selectedTagsList"></div>
+        </div>
+
+        <!-- Notes / Journal -->
+        <div class="form-group">
+          <label for="notesInput" class="form-label">Commentaires & Notes</label>
+          <textarea id="notesInput" class="form-textarea" rows="3" placeholder="Ressenti en tasse, accueil du barista, musique, ambiance..."></textarea>
+        </div>
+
+        <!-- Favori -->
+        <div class="form-group favorite-check-group">
+          <label class="favorite-toggle-card">
+            <input type="checkbox" id="favoriteCheckbox" class="sr-only">
+            <span class="fav-heart-icon">🤍</span>
+            <span class="fav-toggle-text">Coup de cœur / Favori</span>
+          </label>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelCoffeeBtn">Annuler</button>
+          <button type="button" class="btn btn-primary btn-pill" id="saveCoffeeBtn">
+            <span>💾</span> Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. STUDIO DÉTOURAGE AESTHETIC MODAL -->
+  <div id="cutoutModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card cutout-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-emoji">✂️</span>
+          <h3 class="modal-title">Studio Détourage Aesthetic</h3>
+        </div>
+        <button class="modal-close-btn" id="closeCutoutModalBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="cutout-body">
+        <div class="cutout-toolbar">
+          <div class="cutout-tool-buttons">
+            <button type="button" id="btnAutoCutout" class="btn btn-primary btn-sm" title="Détourage automatique depuis les 4 coins">
+              🪄 Auto-Détourer
+            </button>
+            <button type="button" id="btnWandTool" class="btn btn-secondary btn-sm active-tool" title="Cliquez sur le fond pour l'effacer">
+              ✨ Baguette Fond
+            </button>
+            <button type="button" id="btnEraserTool" class="btn btn-secondary btn-sm" title="Gomme manuelle">
+              🧹 Gomme
+            </button>
+            <button type="button" id="btnBrushTool" class="btn btn-secondary btn-sm" title="Pinceau pour restaurer">
+              🖌️ Restaurer
+            </button>
+            <button type="button" id="btnResetCutout" class="btn btn-secondary btn-sm" title="Revenir à l'image d'origine">
+              ↺ Réinitialiser
+            </button>
+          </div>
+
+          <div class="cutout-controls-row">
+            <div class="cutout-slider-item">
+              <label for="cutoutTolerance">Tolérance : <strong id="valTolerance">35</strong></label>
+              <input type="range" id="cutoutTolerance" min="10" max="90" value="35" class="cute-range">
+            </div>
+
+            <label class="sticker-toggle-label">
+              <input type="checkbox" id="stickerBorderCheck" checked>
+              <span>✨ Contour Sticker Blanc (Die-Cut)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="cutout-viewport-wrap" id="cutoutViewport">
+          <canvas id="cutoutCanvas"></canvas>
+        </div>
+
+        <p class="cutout-tip">
+          💡 <strong>Astuce :</strong> Cliquez sur <strong>"Auto-Détourer"</strong> pour effacer le fond automatiquement. Cliquez ensuite avec la <strong>Baguette</strong> sur les éventuels résidus.
+        </p>
+      </div>
+
+      <div class="modal-footer cutout-footer">
+        <button type="button" id="cancelCutoutBtn" class="btn btn-secondary">Annuler</button>
+        <button type="button" id="applyCutoutBtn" class="btn btn-primary btn-pill">
+          <span>✨</span> Appliquer le Sticker
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DETAIL VIEW MODAL -->
+  <div id="detailModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card modal-detail-card">
+      <div class="modal-header">
+        <div class="detail-badge-row">
+          <span class="chip-static" id="detailTypeBadge">☕ Specialty Coffee</span>
+          <span class="chip-static" id="detailSubBadge">Pour Over</span>
+          <span class="chip-rating-big" id="detailRating">5.0 ★</span>
+        </div>
+        <button class="modal-close-btn" id="closeDetailModalBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-photo-wrapper" id="detailPhotoWrapper">
+          <img id="detailPhoto" src="" alt="Photo détail">
+          <button id="detailFavToggleBtn" class="detail-fav-btn" title="Favori">🤍</button>
+        </div>
+
+        <div class="detail-content">
+          <h2 class="detail-title" id="detailName">Nom du café</h2>
+          
+          <div class="detail-cafe-row" id="detailCafeRow">
+            <span class="detail-cafe-name" id="detailCafe">Café</span>
+            <span class="bullet">•</span>
+            <span class="detail-location" id="detailLocation">Lieu</span>
+            <a id="detailMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="maps-shortcut" style="display: none;">
+              🗺️ Ouvrir dans Google Maps
+            </a>
+          </div>
+
+          <div id="detailDrinksBox" class="detail-drinks-box" style="display: none;">
+            <span class="drinks-label">☕ Boissons & Douceurs dégustées :</span>
+            <span id="detailDrinksText" class="drinks-val"></span>
+          </div>
+
+          <!-- Extraction Recipe Box for bags -->
+          <div id="detailExtractionBox" class="detail-recipe-box" style="display: none;">
+            <div class="recipe-box-header">
+              <span class="recipe-box-title">⚙️ Recette d'Extraction</span>
+              <span class="ratio-pill" id="detailRatioPill">1:16.7</span>
+            </div>
+            <div class="recipe-grid-pills" id="detailRecipeGrid"></div>
+          </div>
+
+          <!-- Sensory Scores Pills (Goût & Arôme) -->
+          <div id="detailSensoryPillsRow" class="sensory-pills-row" style="display: none;">
+            <div class="sensory-pill">
+              <span class="sensory-pill-label">👅 Goût & Saveur</span>
+              <span class="sensory-pill-val" id="detailTasteScore">5.0 ★</span>
+            </div>
+            <div class="sensory-pill">
+              <span class="sensory-pill-label">👃 Arômes au Nez</span>
+              <span class="sensory-pill-val" id="detailAromaScore">5.0 ★</span>
+            </div>
+          </div>
+
+          <div class="detail-meta-pills" id="detailMetaPills"></div>
+
+          <!-- Flavor Radar Sliders (Mes Cafés uniquement) -->
+          <div class="detail-flavor-bars" id="detailFlavorBars">
+            <h4 class="detail-section-title">Profil & Équilibre Sensoriel</h4>
+            <div class="flavor-bar-row">
+              <span class="flavor-name">🍋 Acidité</span>
+              <div class="bar-track"><div class="bar-fill" id="detailBarAcidity"></div></div>
+              <span class="bar-num" id="detailValAcidity">3/5</span>
+            </div>
+            <div class="flavor-bar-row">
+              <span class="flavor-name">🍯 Sucrosité</span>
+              <div class="bar-track"><div class="bar-fill" id="detailBarSweetness"></div></div>
+              <span class="bar-num" id="detailValSweetness">4/5</span>
+            </div>
+            <div class="flavor-bar-row">
+              <span class="flavor-name">🥛 Corps</span>
+              <div class="bar-track"><div class="bar-fill" id="detailBarBody"></div></div>
+              <span class="bar-num" id="detailValBody">4/5</span>
+            </div>
+            <div class="flavor-bar-row" id="detailRowVibe">
+              <span class="flavor-name" id="detailLabelVibe">✨ Finale en bouche</span>
+              <div class="bar-track"><div class="bar-fill" id="detailBarVibe"></div></div>
+              <span class="bar-num" id="detailValVibe">5/5</span>
+            </div>
+          </div>
+
+          <div class="detail-tags-section">
+            <h4 class="detail-section-title">Arômes & Tags</h4>
+            <div class="detail-tags-list" id="detailTagsList"></div>
+          </div>
+
+          <div class="detail-notes-box">
+            <h4 class="detail-section-title">Notes & Dégustation</h4>
+            <p id="detailNotes" class="detail-notes-text">Aucune note enregistrée.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer detail-footer">
+        <button id="deleteEntryBtn" class="btn btn-outline-danger">
+          <span>🗑️</span> Supprimer
+        </button>
+        <button id="editEntryBtn" class="btn btn-primary btn-pill">
+          <span>✏️</span> Modifier
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. LIVE CAMERA VIEWFINDER MODAL -->
+  <div id="cameraModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card camera-modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">📸 Prendre une Photo</h3>
+        <button class="modal-close-btn" id="closeCameraBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="camera-viewfinder-wrap">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas" style="display: none;"></canvas>
+        <div id="cameraFlash" class="camera-flash"></div>
+        <div class="camera-crosshairs">
+          <div class="crosshair-cup">☕</div>
+        </div>
+        <div id="countdownDisplay" class="countdown-overlay" style="display: none;">3</div>
+      </div>
+
+      <div class="camera-controls">
+        <button id="flipCameraBtn" class="btn btn-secondary btn-icon-only" title="Changer de caméra">
+          🔄
+        </button>
+
+        <button id="shutterBtn" class="shutter-button" title="Prendre la photo">
+          <div class="shutter-inner"></div>
+        </button>
+
+        <button id="timerSnapBtn" class="btn btn-secondary btn-sm" title="Retardateur 3s">
+          ⏱️ 3s
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. DATA & BACKUP MODAL -->
+  <div id="dataModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">💾 Sauvegarde & Export</h3>
+        <button class="modal-close-btn" id="closeDataModalBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="data-modal-body">
+        <p class="data-desc">Toutes vos adresses et photos de cafés sont stockées en local dans votre navigateur. Vous pouvez exporter un fichier de sauvegarde à tout moment.</p>
+
+        <div class="data-action-card">
+          <h4>📤 Exporter le Journal</h4>
+          <p>Téléchargez vos adresses, cafés et photos dans un unique fichier JSON.</p>
+          <button id="exportJsonBtn" class="btn btn-primary btn-pill">
+            <span>📥</span> Télécharger KohiLog Backup (JSON)
+          </button>
+        </div>
+
+        <div class="data-action-card">
+          <h4>📥 Importer un Journal</h4>
+          <p>Restaurer une sauvegarde préalablement exportée.</p>
+          <label class="btn btn-secondary btn-pill upload-file-btn">
+            <span>📂</span> Choisir un fichier JSON
+            <input type="file" id="importJsonInput" accept=".json" style="display: none;">
+          </label>
+        </div>
+
+        <div class="data-action-card danger-zone">
+          <h4>⚠️ Réinitialisation</h4>
+          <p>Recharger les exemples initiaux ou vider la base.</p>
+          <div class="btn-group-row">
+            <button id="reloadSampleBtn" class="btn btn-secondary btn-sm">Recharger Exemples</button>
+            <button id="clearAllDataBtn" class="btn btn-outline-danger btn-sm">Effacer Tout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-popup" style="display: none;">
+    <span class="toast-icon">✨</span>
+    <span class="toast-message" id="toastMessage">Enregistré !</span>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Scripts -->
+  <script src="./db.js"></script>
+  <script src="./sample-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

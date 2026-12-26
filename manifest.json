@@ -1,0 +1,82 @@
+{
+  "id": "./",
+  "name": "KohiLog — Carnet de Café",
+  "short_name": "KohiLog",
+  "description": "Carnet minimaliste et kawaii pour photographier, noter, classer et cartographier vos Specialty Coffees et vos cafés en grains.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
+  "categories": ["food", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouveau Specialty Coffee",
+      "short_name": "Specialty",
+      "description": "Enregistrer un nouveau café visité",
+      "url": "./?action=new-place",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ajouter un Café",
+      "short_name": "Mon Café",
+      "description": "Noter un nouveau café en grains & sa recette",
+      "url": "./?action=new-bag",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Carte Interactive",
+      "short_name": "Carte",
+      "description": "Voir tous mes Specialty Coffees sur la carte",
+      "url": "./?tab=places-map",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

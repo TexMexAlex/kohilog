@@ -5,7 +5,7 @@
 
   // Global State
   let logs = [];
-  let currentTab = 'all'; // 'all', 'places', 'bags', 'stats'
+  let currentTab = 'places'; // 'places' or 'bags'
   let placesSubMode = 'cards'; // 'cards' or 'map'
   let mapFilter = 'all'; // 'all' or 'fav'
   let placesMap = null;
@@ -48,15 +48,13 @@
 
   // DOM Elements Cache
   const elements = {
-    // Nav & Tabs
-    navTabs: document.querySelectorAll('.nav-tab'),
+    // Nav & Segmented Switch
+    segTabs: document.querySelectorAll('.seg-tab'),
     viewSections: document.querySelectorAll('.view-section'),
-    totalAllBadge: document.getElementById('totalAllBadge'),
     totalPlacesBadge: document.getElementById('totalPlacesBadge'),
     totalBagsBadge: document.getElementById('totalBagsBadge'),
-    statAvgRating: document.getElementById('statAvgRating'),
-    statFavoriteCafe: document.getElementById('statFavoriteCafe'),
-    statBagsCount: document.getElementById('statBagsCount'),
+    placesModeSwitcher: document.getElementById('placesModeSwitcher'),
+    bagsModeSwitcher: document.getElementById('bagsModeSwitcher'),
     mascotBtn: document.getElementById('mascotBtn'),
 
     // Toolbar
@@ -69,7 +67,6 @@
     favFilterBtn: document.getElementById('favFilterBtn'),
 
     // Views
-    allGrid: document.getElementById('allGrid'),
     placesGrid: document.getElementById('placesGrid'),
     placesMapView: document.getElementById('placesMapView'),
     placesMapLeaflet: document.getElementById('placesMapLeaflet'),
@@ -84,16 +81,15 @@
     bagsRankingLeaderboard: document.getElementById('bagsRankingLeaderboard'),
     btnModeGallery: document.getElementById('btnModeGallery'),
     btnModeRanking: document.getElementById('btnModeRanking'),
-    emptyState: document.getElementById('emptyState'),
-    emptyAddBtn: document.getElementById('emptyAddBtn'),
-    quickAddPlaceBtn: document.getElementById('quickAddPlaceBtn'),
-    quickAddBagBtn: document.getElementById('quickAddBagBtn'),
 
-    // Stats View
-    statsTotalLogs: document.getElementById('statsTotalLogs'),
+    // Stats Drawer
+    openStatsBtn: document.getElementById('openStatsBtn'),
+    statsModal: document.getElementById('statsModal'),
+    closeStatsModalBtn: document.getElementById('closeStatsModalBtn'),
     statsTotalPlaces: document.getElementById('statsTotalPlaces'),
     statsTotalBags: document.getElementById('statsTotalBags'),
     statsScoreAverage: document.getElementById('statsScoreAverage'),
+    statsTotalFavs: document.getElementById('statsTotalFavs'),
     ratingDistribution: document.getElementById('ratingDistribution'),
     roastersDistribution: document.getElementById('roastersDistribution'),
     flavorCloud: document.getElementById('flavorCloud'),
@@ -123,7 +119,8 @@
     placeAutofillBanner: document.getElementById('placeAutofillBanner'),
     placeAutofillText: document.getElementById('placeAutofillText'),
     mapsLinkedPill: document.getElementById('mapsLinkedPill'),
-    mapsOptionalDetails: document.getElementById('mapsOptionalDetails'),
+    extraDetailsToggle: document.getElementById('extraDetailsToggle'),
+    mapsLinkFieldWrap: document.getElementById('mapsLinkFieldWrap'),
     placeLatInput: document.getElementById('placeLatInput'),
     placeLngInput: document.getElementById('placeLngInput'),
     placeLocationInput: document.getElementById('placeLocationInput'),
@@ -314,7 +311,7 @@
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
         if (choice && choice.outcome === 'accepted') {
-          showToast('Installation de KohiLog en cours ! 📲☕');
+          showToast('Installing KohiLog... 📲☕');
         }
         deferredInstallPrompt = null;
         elements.installPwaBtn.style.display = 'none';
@@ -324,15 +321,14 @@
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       if (elements.installPwaBtn) elements.installPwaBtn.style.display = 'none';
-      showToast('KohiLog est installé sur votre téléphone ! 🎉☕');
+      showToast('KohiLog installed! 🎉☕');
     });
 
-    // Subtle offline/online notifications
     window.addEventListener('offline', () => {
-      showToast('Mode hors-ligne actif — vos cafés restent enregistrés en local ✈️☕');
+      showToast('Offline mode — your logs stay saved locally ✈️☕');
     });
     window.addEventListener('online', () => {
-      showToast('Connexion retrouvée ! 📶✨');
+      showToast('Back online! 📶✨');
     });
   }
 
@@ -348,16 +344,48 @@
     } else if (action === 'new-bag') {
       openCoffeeModal(null, 'bag');
     } else if (tab === 'places-map') {
-      const placesTab = document.querySelector('.nav-tab[data-tab="places"]');
-      if (placesTab) placesTab.click();
+      switchMainTab('places');
       if (elements.btnPlacesModeMap) elements.btnPlacesModeMap.click();
     }
 
-    // Clean query string so refreshing doesn't re-trigger shortcut
     if (window.history && window.history.replaceState) {
       const cleanUrl = window.location.pathname + window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);
     }
+  }
+
+  function switchMainTab(tabName) {
+    currentTab = tabName;
+    activeContextFilter = 'all';
+
+    elements.segTabs.forEach(t => {
+      const active = t.dataset.tab === tabName;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    elements.viewSections.forEach(s => s.classList.remove('active'));
+    const targetView = document.getElementById(`view-${tabName}`);
+    if (targetView) targetView.classList.add('active');
+
+    if (elements.placesModeSwitcher) {
+      elements.placesModeSwitcher.style.display = tabName === 'places' ? 'flex' : 'none';
+    }
+    if (elements.bagsModeSwitcher) {
+      elements.bagsModeSwitcher.style.display = tabName === 'bags' ? 'flex' : 'none';
+    }
+    if (elements.searchInput) {
+      elements.searchInput.placeholder = tabName === 'places'
+        ? 'Search places, city, tags...'
+        : 'Search grains, roaster, origin...';
+    }
+
+    const showToolbar = !(tabName === 'places' && placesSubMode === 'map');
+    if (elements.filterToolbar) elements.filterToolbar.style.display = showToolbar ? 'flex' : 'none';
+    if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = showToolbar ? 'block' : 'none';
+
+    renderContextFilterChips();
+    renderCurrentView();
   }
 
   // Load Data from IndexedDB
@@ -365,7 +393,6 @@
     try {
       logs = await window.coffeeDB.getAll();
       if (!logs || logs.length === 0) {
-        console.log('Seeding initial coffee places and bags...');
         await window.coffeeDB.bulkAdd(window.SAMPLE_COFFEES);
         logs = await window.coffeeDB.getAll();
       }
@@ -380,44 +407,26 @@
     // Mascot click animation
     elements.mascotBtn.addEventListener('click', () => {
       elements.mascotBtn.classList.add('wobble');
-      showToast('Moka vous envoie plein d\'amour et de bon café ! (◕‿◕)♡');
+      showToast('Moka sends warm coffee vibes! (◕‿◕)♡');
       setTimeout(() => elements.mascotBtn.classList.remove('wobble'), 600);
     });
 
-    // Nav Tabs Switching
-    elements.navTabs.forEach(tab => {
+    // Primary Segmented Control (Places | Grains)
+    elements.segTabs.forEach(tab => {
       tab.addEventListener('click', () => {
-        elements.navTabs.forEach(t => t.classList.remove('active'));
-        elements.viewSections.forEach(s => s.classList.remove('active'));
-
-        tab.classList.add('active');
-        currentTab = tab.dataset.tab;
-        activeContextFilter = 'all'; // Reset sub-filter on tab change
-
-        const targetView = document.getElementById(`view-${currentTab}`);
-        if (targetView) targetView.classList.add('active');
-
-        // Hide toolbar on stats view
-        if (currentTab === 'stats') {
-          elements.filterToolbar.style.display = 'none';
-          elements.chipsScrollWrap.style.display = 'none';
-          renderStats();
-        } else {
-          elements.filterToolbar.style.display = 'flex';
-          elements.chipsScrollWrap.style.display = 'block';
-          renderContextFilterChips();
-          renderCurrentView();
-        }
+        switchMainTab(tab.dataset.tab);
       });
     });
 
-    // Specialty Coffee Places Sub-mode switcher (Cartes vs Carte Interactive)
+    // Places Sub-mode switcher (Cards vs Map)
     elements.btnPlacesModeCards.addEventListener('click', () => {
       placesSubMode = 'cards';
       elements.btnPlacesModeCards.classList.add('active');
       elements.btnPlacesModeMap.classList.remove('active');
       elements.placesGrid.style.display = 'grid';
       elements.placesMapView.style.display = 'none';
+      if (elements.filterToolbar) elements.filterToolbar.style.display = 'flex';
+      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = 'block';
       renderPlaces();
     });
 
@@ -427,6 +436,8 @@
       elements.btnPlacesModeCards.classList.remove('active');
       elements.placesGrid.style.display = 'none';
       elements.placesMapView.style.display = 'flex';
+      if (elements.filterToolbar) elements.filterToolbar.style.display = 'none';
+      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = 'none';
       initOrUpdatePlacesMap();
     });
 
@@ -513,18 +524,83 @@
       elements.aromaValueBadge.textContent = parseFloat(e.target.value).toFixed(1);
     });
 
-    // Open Modals
+    // Open Modals & Drawers
     elements.openNewEntryBtn.addEventListener('click', () => openCoffeeModal(null, currentTab === 'bags' ? 'bag' : 'place'));
-    elements.emptyAddBtn.addEventListener('click', () => openCoffeeModal(null, 'place'));
-    elements.quickAddPlaceBtn.addEventListener('click', () => openCoffeeModal(null, 'place'));
-    elements.quickAddBagBtn.addEventListener('click', () => openCoffeeModal(null, 'bag'));
+    if (elements.openStatsBtn) {
+      elements.openStatsBtn.addEventListener('click', () => {
+        renderStats();
+        openModal(elements.statsModal);
+      });
+    }
 
-    // Close Modals
+    // Close Modals & Drawers
     elements.closeCoffeeModalBtn.addEventListener('click', closeCoffeeModal);
     elements.cancelCoffeeBtn.addEventListener('click', closeCoffeeModal);
     elements.closeDetailModalBtn.addEventListener('click', () => closeModal(elements.detailModal));
+    if (elements.closeStatsModalBtn) {
+      elements.closeStatsModalBtn.addEventListener('click', () => closeModal(elements.statsModal));
+    }
     elements.closeCameraBtn.addEventListener('click', stopCamera);
     elements.closeDataModalBtn.addEventListener('click', () => closeModal(elements.dataModal));
+
+    // Backdrop click-to-close + mobile swipe-down on drag handle
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          if (overlay === elements.cameraModal) stopCamera();
+          else if (overlay === elements.coffeeModal) closeCoffeeModal();
+          else closeModal(overlay);
+        }
+      });
+
+      const handle = overlay.querySelector('.sheet-drag-handle');
+      const card = overlay.querySelector('.drawer-card');
+      if (handle && card) {
+        let startY = 0;
+        let currentDelta = 0;
+        handle.addEventListener('touchstart', (e) => {
+          startY = e.touches[0].clientY;
+          currentDelta = 0;
+          card.style.transition = 'none';
+        }, { passive: true });
+        handle.addEventListener('touchmove', (e) => {
+          const dy = Math.max(0, e.touches[0].clientY - startY);
+          currentDelta = dy;
+          card.style.transform = `translateY(${dy}px)`;
+        }, { passive: true });
+        handle.addEventListener('touchend', () => {
+          card.style.transition = 'transform 0.2s ease';
+          if (currentDelta > 90) {
+            card.style.transform = '';
+            if (overlay === elements.coffeeModal) closeCoffeeModal();
+            else closeModal(overlay);
+          } else {
+            card.style.transform = 'translateY(0)';
+            setTimeout(() => { card.style.transition = ''; card.style.transform = ''; }, 210);
+          }
+        });
+      }
+    });
+
+    // Escape key closes top open modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const openOverlays = document.querySelectorAll('.modal-overlay.is-open');
+      if (openOverlays.length === 0) return;
+      const top = openOverlays[openOverlays.length - 1];
+      if (top === elements.cameraModal) stopCamera();
+      else if (top === elements.coffeeModal) closeCoffeeModal();
+      else closeModal(top);
+    });
+
+    // Favorite toggle card sync in form
+    elements.favoriteCheckbox.addEventListener('change', () => {
+      const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
+      if (favCard) {
+        favCard.classList.toggle('active', elements.favoriteCheckbox.checked);
+        favCard.querySelector('.fav-heart-icon').textContent = elements.favoriteCheckbox.checked ? '❤️' : '🤍';
+      }
+    });
 
     // Data Modal Triggers
     elements.openDataModalBtn.addEventListener('click', () => openModal(elements.dataModal));
@@ -648,12 +724,12 @@
 
     elements.deleteEntryBtn.addEventListener('click', async () => {
       if (!activeDetailLog) return;
-      if (confirm(`Voulez-vous vraiment supprimer "${activeDetailLog.name}" ?`)) {
+      if (confirm(`Delete "${activeDetailLog.name}"?`)) {
         await window.coffeeDB.delete(activeDetailLog.id);
         logs = logs.filter(l => l.id !== activeDetailLog.id);
         closeModal(elements.detailModal);
         renderAll();
-        showToast('Entrée supprimée du carnet');
+        showToast('Entry deleted');
       }
     });
 
@@ -665,36 +741,27 @@
   }
 
   // ==========================================
-  // CONTEXT-AWARE FILTER CHIPS (Fix sub-menus)
+  // CONTEXT-AWARE FILTER CHIPS
   // ==========================================
 
   function renderContextFilterChips() {
     let chipsData = [];
 
-    if (currentTab === 'all') {
+    if (currentTab === 'places') {
       chipsData = [
-        { label: 'Tous les logs', val: 'all' },
-        { label: '🫘 Mes Cafés uniquement', val: 'bag' },
-        { label: '☕ Specialty Coffee', val: 'place' },
-        { label: '❤️ Coups de cœur', val: 'fav' }
-      ];
-    } else if (currentTab === 'places') {
-      chipsData = [
-        { label: 'Tous les Specialty Coffees', val: 'all' },
-        { label: '☀️ Terrasse', val: 'Terrasse' },
-        { label: '🛋️ Cozy & Wi-Fi', val: 'Cozy' },
-        { label: '🏷️ Torréfacteurs', val: 'Torréfacteur' },
-        { label: '❤️ Favoris', val: 'fav' }
+        { label: 'All', val: 'all' },
+        { label: '☀️ Terrace', val: 'Terrace' },
+        { label: '🛋️ Cozy', val: 'Cozy' },
+        { label: '🏷️ Roaster', val: 'Roaster' }
       ];
     } else if (currentTab === 'bags') {
       chipsData = [
-        { label: 'Tous mes cafés', val: 'all' },
-        { label: 'V60 / Pour Over', val: 'Pour Over' },
+        { label: 'All', val: 'all' },
+        { label: 'Pour Over', val: 'Pour Over' },
         { label: 'Espresso', val: 'Espresso' },
         { label: 'Aeropress', val: 'Aeropress' },
-        { label: 'Lavé (Washed)', val: 'Lavé' },
-        { label: 'Anaérobie / Naturel', val: 'Naturel' },
-        { label: '❤️ Favoris', val: 'fav' }
+        { label: 'Washed', val: 'Washed' },
+        { label: 'Natural', val: 'Natural' }
       ];
     }
 
@@ -715,7 +782,7 @@
   }
 
   // ==========================================
-  // TYPE SWITCHING (PLACE vs BAG)
+  // TYPE SWITCHING (LOG PLACE vs LOG GRAIN)
   // ==========================================
 
   function setEntryType(type) {
@@ -725,31 +792,38 @@
     elements.switchTypePlace.classList.toggle('active', type === 'place');
     elements.switchTypeBag.classList.toggle('active', type === 'bag');
 
+    const isEditing = Boolean(editingLogId);
+
     if (type === 'place') {
       elements.fieldsSectionPlace.style.display = 'flex';
       elements.fieldsSectionBag.style.display = 'none';
       elements.sensoryScoresRow.style.display = 'none';
       if (elements.flavorSlidersBox) elements.flavorSlidersBox.style.display = 'none';
-      elements.rowVibeSlider.style.display = 'none';
-      elements.photoSectionLabel.textContent = 'Photo du Specialty Coffee ou Aperçu Maps';
-      elements.photoBadgeTag.textContent = '📍 Lieu & Carte';
-      elements.photoPlaceholderTitle.textContent = 'Prenez une photo ou générez l\'aperçu Google Maps';
-      elements.photoPlaceholderSub.textContent = 'Capturez le lieu ou cliquez sur "Aperçu Carte Maps" !';
-      elements.ratingLabelText.textContent = 'Note Globale du Specialty Coffee *';
+      if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'flex';
+      elements.coffeeModalTitle.textContent = isEditing ? 'Edit Place' : 'Log Place';
+      elements.modalEmojiIcon.textContent = '☕';
+      elements.saveCoffeeBtn.textContent = isEditing ? 'Update Place' : 'Save Place';
+      elements.photoSectionLabel.textContent = 'Photo';
+      elements.photoBadgeTag.textContent = '📸 Snap or Map';
+      elements.photoPlaceholderTitle.textContent = 'Snap a photo or use a map card';
+      elements.photoPlaceholderSub.textContent = 'Optional — cute placeholder used if empty';
+      elements.ratingLabelText.textContent = 'Rating *';
       elements.openCutoutStudioBtn.style.display = 'none';
       if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'inline-flex';
     } else {
       elements.fieldsSectionPlace.style.display = 'none';
       elements.fieldsSectionBag.style.display = 'flex';
       elements.sensoryScoresRow.style.display = 'grid';
-      if (elements.flavorSlidersBox) elements.flavorSlidersBox.style.display = 'block';
-      elements.rowVibeSlider.style.display = 'flex';
-      elements.labelVibeSlider.textContent = '✨ Finale / Longueur en bouche';
-      elements.photoSectionLabel.textContent = 'Photo de Mon Café';
-      elements.photoBadgeTag.textContent = '✂️ Sachet Détouré Aesthetic';
-      elements.photoPlaceholderTitle.textContent = 'Prenez en photo votre paquet de café';
-      elements.photoPlaceholderSub.textContent = 'Cliquez ensuite sur "Détourer le Sachet" pour un effet autocollant !';
-      elements.ratingLabelText.textContent = 'Note Globale du Café en Grains *';
+      if (elements.flavorSlidersBox) elements.flavorSlidersBox.style.display = 'flex';
+      if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'none';
+      elements.coffeeModalTitle.textContent = isEditing ? 'Edit Grain' : 'Log Grain';
+      elements.modalEmojiIcon.textContent = '🫘';
+      elements.saveCoffeeBtn.textContent = isEditing ? 'Update Grain' : 'Save Grain';
+      elements.photoSectionLabel.textContent = 'Bag photo';
+      elements.photoBadgeTag.textContent = '✂️ Sticker Cutout';
+      elements.photoPlaceholderTitle.textContent = 'Snap a photo of your coffee bag';
+      elements.photoPlaceholderSub.textContent = 'Tap Cutout afterwards for a sticker look!';
+      elements.ratingLabelText.textContent = 'Overall Rating *';
       if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'none';
 
       updateLiveRatio();
@@ -1031,7 +1105,7 @@
               const isCafe = ['cafe', 'coffee', 'bakery', 'tea'].includes(n.type);
               const tags = [];
               if (isCafe) tags.push('Specialty');
-              if (extra.outdoor_seating === 'yes') tags.push('Terrasse');
+              if (extra.outdoor_seating === 'yes') tags.push('Terrace');
               if (extra.internet_access === 'wlan' || extra.internet_access === 'yes') tags.push('Cozy');
               const area = addr.neighbourhood || addr.suburb || addr.city || addr.town;
               if (area) tags.push(area);
@@ -1041,7 +1115,7 @@
                 address: formatNominatimAddress(addr, n.display_name),
                 lat: parseFloat(n.lat),
                 lng: parseFloat(n.lon),
-                category: isCafe ? 'Café' : (n.type || 'Lieu'),
+                category: isCafe ? 'Café' : (n.type || 'Place'),
                 isCafe,
                 tags
               });
@@ -1053,7 +1127,6 @@
       }
     }
 
-    // Sort cafés to the top while preserving relevance order
     results.sort((a, b) => Number(b.isCafe) - Number(a.isCafe));
     return results.slice(0, 6);
   }
@@ -1065,13 +1138,13 @@
       elements.placeNameInput.value = data.name;
       elements.placeNameInput.classList.remove('input-error');
       flashAutofilledField(elements.placeNameInput);
-      filledFields.push('Nom');
+      filledFields.push('Name');
     }
 
     if (data.address && (options.overwriteAddress !== false || !elements.placeLocationInput.value.trim())) {
       elements.placeLocationInput.value = data.address;
       flashAutofilledField(elements.placeLocationInput);
-      filledFields.push('Adresse');
+      filledFields.push('Address');
     }
 
     if (data.lat != null && data.lng != null && !isNaN(data.lat) && !isNaN(data.lng)) {
@@ -1080,7 +1153,6 @@
       filledFields.push('GPS');
     }
 
-    // Populate Google Maps URL automatically when searching by name (or when resolved URL is better)
     const shouldSetMapsUrl =
       options.setMapsUrl &&
       (!elements.mapsUrlInput.value.trim() || isMapsUrlAutoFilled || options.overwriteMapsUrl);
@@ -1098,12 +1170,11 @@
       isMapsUrlAutoFilled = !options.overwriteMapsUrl;
       lastResolvedMapsUrl = targetMapsUrl;
       flashAutofilledField(elements.mapsUrlInput);
-      filledFields.push('Lien Maps');
+      filledFields.push('Maps');
     }
 
     updateMapsLinkedPill();
 
-    // Apply helpful tags without cluttering
     if (Array.isArray(data.tags) && data.tags.length > 0) {
       const beforeCount = selectedTags.size;
       data.tags.slice(0, 3).forEach(t => addSuggestedTag(t));
@@ -1113,14 +1184,13 @@
       }
     }
 
-    // Use real Google Maps photo if available and user hasn't chosen a custom photo yet
     if (data.image && !elements.photoDataUrl.value) {
       setPreviewPhoto(data.image, false);
-      filledFields.push('Photo Maps');
+      filledFields.push('Photo');
     }
 
     if (filledFields.length > 0) {
-      const summary = `✨ Rempli automatiquement : ${filledFields.join(', ')}`;
+      const summary = `✨ Auto-filled: ${filledFields.join(', ')}`;
       setAutofillBanner(summary, 'success');
       if (!options.silentToast) {
         showToast(`${summary} 📍`);
@@ -1132,22 +1202,22 @@
   async function handleMapsUrlAutofill(force = false) {
     const url = elements.mapsUrlInput.value.trim();
     if (!url) {
-      if (force) showToast('Collez d\'abord un lien Google Maps ! 📍');
+      if (force) showToast('Paste a Google Maps link first 📍');
       return;
     }
     if (!force && url === lastResolvedMapsUrl) return;
     lastResolvedMapsUrl = url;
 
     const btn = elements.extractMapsBtn;
-    const origBtnText = btn ? btn.textContent : '⚡ Remplir';
+    const origBtnText = btn ? btn.textContent : '⚡ Parse';
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ ...';
+      btn.textContent = '⏳';
     }
-    setAutofillBanner('🔍 Lecture du lien Google Maps et récupération de l\'adresse...', 'loading');
+    setAutofillBanner('🔍 Reading Google Maps link...', 'loading');
 
     try {
-      const isShortLink = /(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(url);
+      const isShortLink = /(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)/i.test(url);
 
       let name = parseGoogleMapsUrl(url);
       let coords = extractCoordinatesFromMapsUrl(url);
@@ -1155,7 +1225,6 @@
       let image = null;
       let tags = ['Specialty'];
 
-      // Split "Cafe Name, 12 Rue..." if URL encoded both
       if (name && name.includes(',')) {
         const parts = name.split(',').map(p => p.trim()).filter(Boolean);
         if (parts.length >= 2 && /\d/.test(parts.slice(1).join(' '))) {
@@ -1164,7 +1233,6 @@
         }
       }
 
-      // Try local backend resolver (expands maps.app.goo.gl & fetches Google og:title / og:image)
       const serverData = await resolveMapsViaServer(url);
       if (serverData) {
         if (serverData.name) name = serverData.name;
@@ -1174,11 +1242,10 @@
         }
         if (serverData.image) image = serverData.image;
         if (serverData.category && /torréfact|roast/i.test(serverData.category)) {
-          tags.push('Torréfacteur');
+          tags.push('Roaster');
         }
       }
 
-      // If we have coordinates but still no address (or no name), reverse-geocode directly from browser
       if (coords && (!address || !name)) {
         const rev = await reverseGeocodeCoords(coords.lat, coords.lng);
         if (rev) {
@@ -1188,7 +1255,6 @@
         }
       }
 
-      // If we have a name but no address or no coordinates, search Photon/Nominatim directly from browser
       if (name && (!address || !coords)) {
         const matches = await searchPlacesByName(name);
         if (matches.length > 0) {
@@ -1215,14 +1281,14 @@
           setMapsUrl: false
         });
       } else if (isShortLink) {
-        setAutofillBanner('ℹ️ Lien court détecté : tapez le nom du café ci-dessous pour auto-remplir l\'adresse et le GPS !', 'warn');
+        setAutofillBanner('Short link detected — type the café name above to auto-fill address & GPS!', 'warn');
         elements.placeNameInput.focus();
       } else {
-        setAutofillBanner('ℹ️ Lien collé ! Tapez le nom du café ci-dessous pour compléter l\'adresse automatiquement.', 'warn');
+        setAutofillBanner('Link pasted! Type the café name above to auto-fill address.', 'warn');
       }
     } catch (e) {
       console.warn('Maps autofill error:', e);
-      setAutofillBanner('⚠️ Impossible d\'analyser ce lien automatiquement. Essayez en tapant le nom du café.', 'warn');
+      setAutofillBanner('Could not parse this link. Try typing the café name instead.', 'warn');
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -1242,7 +1308,6 @@
     const query = elements.placeNameInput.value.trim();
     clearTimeout(placeSearchTimeout);
 
-    // If user pasted a Google Maps link directly into the name field, handle it seamlessly!
     if (/^https?:\/\/.*(?:google\.|goo\.gl|g\.co|share\.google)/i.test(query)) {
       hidePlaceSuggestions();
       elements.mapsUrlInput.value = query;
@@ -1262,7 +1327,7 @@
       activeSearchController = new AbortController();
 
       elements.placeSuggestionsDropdown.innerHTML = `
-        <div class="place-suggestion-status">🔍 Recherche de « ${escapeHtml(query)} »...</div>
+        <div class="place-suggestion-status">🔍 Searching "${escapeHtml(query)}"...</div>
       `;
       elements.placeSuggestionsDropdown.style.display = 'block';
 
@@ -1281,7 +1346,7 @@
 
     if (!currentPlaceSuggestions || currentPlaceSuggestions.length === 0) {
       dd.innerHTML = `
-        <div class="place-suggestion-status">Aucun café trouvé — essayez avec la ville (ex: « ${escapeHtml(elements.placeNameInput.value.trim())} Paris »)</div>
+        <div class="place-suggestion-status">No places found — try adding the city (e.g. "${escapeHtml(elements.placeNameInput.value.trim())} Paris")</div>
       `;
       dd.style.display = 'block';
       return;
@@ -1356,17 +1421,17 @@
     const query = elements.placeNameInput.value.trim();
     if (query.length < 2) {
       elements.placeNameInput.focus();
-      showToast('Tapez le nom d\'un café (ex: Ten Belles, Kitsuné)... ☕');
+      showToast('Type a café name (e.g. Ten Belles, Kitsuné)... ☕');
       return;
     }
 
     const btn = elements.autoFillNameBtn;
-    const origBtnText = btn ? btn.textContent : '✨ Remplir';
+    const origBtnText = btn ? btn.textContent : '✨ Fill';
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ ...';
+      btn.textContent = '⏳';
     }
-    setAutofillBanner(`🔍 Recherche de « ${query} »...`, 'loading');
+    setAutofillBanner(`🔍 Searching "${query}"...`, 'loading');
     hidePlaceSuggestions();
 
     try {
@@ -1378,7 +1443,7 @@
           setMapsUrl: true
         });
       } else {
-        setAutofillBanner(`Aucun lieu trouvé pour « ${query} ». Essayez d'ajouter la ville (ex: « ${query} Paris »).`, 'warn');
+        setAutofillBanner(`No place found for "${query}". Try adding the city (e.g. "${query} Paris").`, 'warn');
       }
     } finally {
       if (btn) {
@@ -1499,11 +1564,11 @@
 
     const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     setPreviewPhoto(dataUrl, false);
-    showToast(`Aperçu Google Maps créé pour "${name}" ! 🗺️✨`);
+    showToast(`Map card generated for "${name}" 🗺️`);
   }
 
   // ==========================================
-  // LEAFLET INTERACTIVE MAP CONTROLLER
+  // LEAFLET INTERACTIVE MAP (OpenStreetMap — Free, No API Key!)
   // ==========================================
 
   function initOrUpdatePlacesMap() {
@@ -1515,12 +1580,14 @@
     if (!placesMap) {
       placesMap = L.map('placesMapLeaflet', {
         zoomControl: true,
-        scrollWheelZoom: true
+        scrollWheelZoom: true,
+        tap: true
       }).setView([48.865, 2.345], 13);
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
+      // Standard OpenStreetMap tiles: 100% free, zero API key required,
+      // styled with a warm cream pastel filter in CSS (.leaflet-tile-pane)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 19
       }).addTo(placesMap);
 
@@ -1599,9 +1666,8 @@
           <div class="map-popup-body">
             <h4 class="map-popup-title">${escapeHtml(place.name)}</h4>
             <div class="map-popup-loc">📍 ${escapeHtml(place.location || 'Specialty Coffee')}</div>
-            ${place.drinksTasted ? `<div style="font-size:0.75rem; color:#7A5C3E;">☕ ${escapeHtml(place.drinksTasted)}</div>` : ''}
             <div class="map-popup-actions">
-              <button class="map-popup-btn btn-view" data-action="view-detail">Voir la fiche</button>
+              <button class="map-popup-btn btn-view" data-action="view-detail">Details</button>
               <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="map-popup-btn btn-maps">Maps ↗</a>
             </div>
           </div>
@@ -1618,7 +1684,7 @@
 
     if (validLatLngs.length > 0) {
       const bounds = L.latLngBounds(validLatLngs);
-      placesMap.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+      placesMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 15 });
     } else {
       placesMap.setView([48.865, 2.345], 13);
     }
@@ -1646,51 +1712,31 @@
   // ==========================================
 
   function renderAll() {
-    renderTickerStats();
+    renderBadgeCounts();
     renderContextFilterChips();
     renderCurrentView();
   }
 
   function renderCurrentView() {
-    if (currentTab === 'all') renderAllLogs();
-    else if (currentTab === 'places') renderPlaces();
-    else if (currentTab === 'bags') {
+    if (currentTab === 'places') {
+      renderPlaces();
+    } else if (currentTab === 'bags') {
       if (bagSubMode === 'ranking') renderBagsRanking();
       else renderBags();
     }
-    else if (currentTab === 'stats') renderStats();
   }
 
-  function renderTickerStats() {
-    const total = logs.length;
-    elements.totalAllBadge.textContent = total;
-
+  function renderBadgeCounts() {
     const places = logs.filter(l => l.entryType === 'place');
     const bags = logs.filter(l => l.entryType === 'bag');
-
-    elements.totalPlacesBadge.textContent = places.length;
-    elements.totalBagsBadge.textContent = bags.length;
-    elements.statBagsCount.textContent = bags.length;
-
-    if (total > 0) {
-      const avg = (logs.reduce((acc, l) => acc + (l.rating || 0), 0) / total).toFixed(1);
-      elements.statAvgRating.textContent = avg;
-    } else {
-      elements.statAvgRating.textContent = '0.0';
-    }
-
-    if (places.length > 0) {
-      const topPlace = [...places].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
-      elements.statFavoriteCafe.textContent = topPlace.name || '-';
-    } else {
-      elements.statFavoriteCafe.textContent = '-';
-    }
+    if (elements.totalPlacesBadge) elements.totalPlacesBadge.textContent = places.length;
+    if (elements.totalBagsBadge) elements.totalBagsBadge.textContent = bags.length;
   }
 
   function getFilteredAndSortedLogs() {
     let filtered = [...logs];
 
-    // Filter by Tab
+    // Filter by active segment (Places | Grains)
     if (currentTab === 'places') {
       filtered = filtered.filter(l => l.entryType === 'place');
     } else if (currentTab === 'bags') {
@@ -1698,19 +1744,19 @@
     }
 
     // Context filter chip
-    if (activeContextFilter === 'bag') {
-      filtered = filtered.filter(l => l.entryType === 'bag');
-    } else if (activeContextFilter === 'place') {
-      filtered = filtered.filter(l => l.entryType === 'place');
-    } else if (activeContextFilter === 'fav') {
+    if (activeContextFilter === 'fav') {
       filtered = filtered.filter(l => l.favorite);
     } else if (activeContextFilter !== 'all') {
-      // Substring match on brewMethod, tags, or process
       const term = activeContextFilter.toLowerCase();
       filtered = filtered.filter(l => {
         const m = (l.brewMethod || '').toLowerCase();
         const p = (l.process || '').toLowerCase();
         const tags = (l.tags || []).join(' ').toLowerCase();
+        // Match both English and legacy French tags cleanly
+        if (term === 'terrace') return tags.includes('terrace') || tags.includes('terrasse');
+        if (term === 'roaster') return tags.includes('roaster') || tags.includes('torréfacteur');
+        if (term === 'washed') return p.includes('washed') || p.includes('lavé');
+        if (term === 'natural') return p.includes('natural') || p.includes('naturel');
         return m.includes(term) || p.includes(term) || tags.includes(term);
       });
     }
@@ -1718,16 +1764,10 @@
     // Search Query
     if (searchQuery) {
       filtered = filtered.filter(l => {
-        const name = (l.name || '').toLowerCase();
-        const cafe = (l.cafeName || '').toLowerCase();
-        const roaster = (l.roaster || '').toLowerCase();
-        const loc = (l.location || '').toLowerCase();
-        const origin = (l.origin || '').toLowerCase();
-        const notes = (l.notes || '').toLowerCase();
-        const tags = (l.tags || []).join(' ').toLowerCase();
-        return name.includes(searchQuery) || cafe.includes(searchQuery) || 
-               roaster.includes(searchQuery) || loc.includes(searchQuery) || 
-               origin.includes(searchQuery) || notes.includes(searchQuery) || tags.includes(searchQuery);
+        const haystack = [
+          l.name, l.cafeName, l.roaster, l.location, l.origin, l.notes, ...(l.tags || [])
+        ].filter(Boolean).join(' ').toLowerCase();
+        return haystack.includes(searchQuery);
       });
     }
 
@@ -1741,20 +1781,10 @@
       switch (currentSort) {
         case 'rating-desc':
           return (b.rating || 0) - (a.rating || 0) || new Date(b.date) - new Date(a.date);
-        case 'taste-desc':
-          return (b.tasteRating || b.rating || 0) - (a.tasteRating || a.rating || 0);
-        case 'aroma-desc':
-          return (b.aromaRating || b.rating || 0) - (a.aromaRating || a.rating || 0);
         case 'date-desc':
           return new Date(b.date) - new Date(a.date);
-        case 'date-asc':
-          return new Date(a.date) - new Date(b.date);
         case 'name-asc':
           return (a.name || '').localeCompare(b.name || '');
-        case 'place-asc':
-          const nameA = a.entryType === 'bag' ? (a.roaster || a.name) : (a.cafeName || a.name);
-          const nameB = b.entryType === 'bag' ? (b.roaster || b.name) : (b.cafeName || b.name);
-          return nameA.localeCompare(nameB);
         default:
           return 0;
       }
@@ -1763,24 +1793,7 @@
     return filtered;
   }
 
-  // View 1: All Logs
-  function renderAllLogs() {
-    const items = getFilteredAndSortedLogs();
-    elements.allGrid.innerHTML = '';
-
-    if (items.length === 0) {
-      elements.emptyState.style.display = 'flex';
-      return;
-    }
-    elements.emptyState.style.display = 'none';
-
-    items.forEach(log => {
-      const card = createCard(log);
-      elements.allGrid.appendChild(card);
-    });
-  }
-
-  // View 2: Specialty Coffee Places
+  // View 1: Places
   function renderPlaces() {
     const allPlaces = logs.filter(l => l.entryType === 'place');
     const favPlaces = allPlaces.filter(l => l.favorite);
@@ -1798,10 +1811,10 @@
     if (items.length === 0) {
       elements.placesGrid.innerHTML = `
         <div class="empty-state" style="grid-column: 1 / -1;">
-          <div class="empty-mascot">🏬☕</div>
-          <h3 class="empty-title">Aucun Specialty Coffee enregistré !</h3>
-          <p class="empty-desc">Enregistrez vos Specialty Coffees favoris avec leur lien Google Maps ou photo.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Ajouter un Specialty Coffee</button>
+          <div class="empty-mascot">☕</div>
+          <h3 class="empty-title">No places yet</h3>
+          <p class="empty-desc">Tap + to log your favorite specialty coffee spot.</p>
+          <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Log Place</button>
         </div>
       `;
       const btn = document.getElementById('emptyAddPlaceBtn');
@@ -1810,12 +1823,11 @@
     }
 
     items.forEach(place => {
-      const card = createPlaceCard(place);
-      elements.placesGrid.appendChild(card);
+      elements.placesGrid.appendChild(createPlaceCard(place));
     });
   }
 
-  // View 3A: Mes Cafés Galerie
+  // View 2A: Grains Cards
   function renderBags() {
     const items = getFilteredAndSortedLogs().filter(l => l.entryType === 'bag');
     elements.bagsGrid.innerHTML = '';
@@ -1823,10 +1835,10 @@
     if (items.length === 0) {
       elements.bagsGrid.innerHTML = `
         <div class="empty-state" style="grid-column: 1 / -1;">
-          <div class="empty-mascot">🫘✨</div>
-          <h3 class="empty-title">Aucun café dans votre collection !</h3>
-          <p class="empty-desc">Ajoutez un café en grains, votre recette d'extraction et notez les arômes.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Ajouter un Café</button>
+          <div class="empty-mascot">🫘</div>
+          <h3 class="empty-title">No grains yet</h3>
+          <p class="empty-desc">Tap + to log coffee grains, ratings, and brew recipes.</p>
+          <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Log Grain</button>
         </div>
       `;
       const btn = document.getElementById('emptyAddBagBtn');
@@ -1835,15 +1847,13 @@
     }
 
     items.forEach(bag => {
-      const card = createBagStickerCard(bag);
-      elements.bagsGrid.appendChild(card);
+      elements.bagsGrid.appendChild(createBagStickerCard(bag));
     });
   }
 
-  // View 3B: Mes Cafés Ranking / Classement
+  // View 2B: Grains Top Ranking
   function renderBagsRanking() {
     const items = [...logs.filter(l => l.entryType === 'bag')];
-    // Sort primarily by overall rating, then taste, then aroma
     items.sort((a, b) => {
       const scoreA = (a.rating || 0) * 2 + (a.tasteRating || a.rating || 0) + (a.aromaRating || a.rating || 0);
       const scoreB = (b.rating || 0) * 2 + (b.tasteRating || b.rating || 0) + (b.aromaRating || b.rating || 0);
@@ -1855,10 +1865,10 @@
     if (items.length === 0) {
       elements.bagsRankingLeaderboard.innerHTML = `
         <div class="empty-state">
-          <div class="empty-mascot">🏆☕</div>
-          <h3 class="empty-title">Aucun café à classer !</h3>
-          <p class="empty-desc">Ajoutez quelques cafés pour voir votre classement et palmarès.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddBagRankBtn">+ Ajouter un Café</button>
+          <div class="empty-mascot">🏆</div>
+          <h3 class="empty-title">Nothing ranked yet</h3>
+          <p class="empty-desc">Log a few grains to see your top leaderboard.</p>
+          <button class="btn btn-primary btn-pill" id="emptyAddBagRankBtn">+ Log Grain</button>
         </div>
       `;
       const btn = document.getElementById('emptyAddBagRankBtn');
@@ -1870,9 +1880,9 @@
       const rank = idx + 1;
       let medalClass = 'rank-standard';
       let medalIcon = `#${rank}`;
-      if (rank === 1) { medalClass = 'rank-gold'; medalIcon = '🥇 1er'; }
-      else if (rank === 2) { medalClass = 'rank-silver'; medalIcon = '🥈 2e'; }
-      else if (rank === 3) { medalClass = 'rank-bronze'; medalIcon = '🥉 3e'; }
+      if (rank === 1) { medalClass = 'rank-gold'; medalIcon = '🥇'; }
+      else if (rank === 2) { medalClass = 'rank-silver'; medalIcon = '🥈'; }
+      else if (rank === 3) { medalClass = 'rank-bronze'; medalIcon = '🥉'; }
 
       const photoSrc = bag.cutoutPhoto || bag.photo || getDefaultSVG(true);
       const ext = bag.extraction || {};
@@ -1886,18 +1896,14 @@
           <img src="${photoSrc}" class="rank-thumb-img" alt="${escapeHtml(bag.name)}">
         </div>
         <div class="rank-info-col">
-          <h3 class="rank-coffee-title">${escapeHtml(bag.name)}</h3>
-          <p class="rank-roaster-sub">${escapeHtml(bag.roaster || 'Torréfacteur')} • ${escapeHtml(bag.origin || 'Origine')}</p>
-          <div class="card-tags-row" style="margin-top:6px;">
-            ${bag.process ? `<span class="tag-pill tag-brew">${escapeHtml(bag.process)}</span>` : ''}
-            ${ratio ? `<span class="tag-pill tag-ratio">⚖️ ${escapeHtml(ratio)}</span>` : ''}
-          </div>
+          <h3 class="rank-coffee-title text-truncate">${escapeHtml(bag.name)}</h3>
+          <p class="rank-roaster-sub text-truncate">${escapeHtml(bag.roaster || 'Roaster')}${ratio ? ` · ${escapeHtml(ratio)}` : ''}</p>
         </div>
         <div class="rank-scores-col">
           <div class="rank-main-score">★ ${(bag.rating || 5).toFixed(1)}</div>
           <div class="rank-sub-scores">
-            <span>👅 Goût : <strong>${(bag.tasteRating || bag.rating || 5).toFixed(1)}</strong></span>
-            <span>👃 Arôme : <strong>${(bag.aromaRating || bag.rating || 5).toFixed(1)}</strong></span>
+            <span>👅 ${(bag.tasteRating || bag.rating || 5).toFixed(1)}</span>
+            <span>👃 ${(bag.aromaRating || bag.rating || 5).toFixed(1)}</span>
           </div>
         </div>
       `;
@@ -1907,28 +1913,28 @@
     });
   }
 
-  // View 4: Stats
+  // Stats Drawer
   function renderStats() {
     const total = logs.length;
-    elements.statsTotalLogs.textContent = total;
-
     const places = logs.filter(l => l.entryType === 'place');
     const bags = logs.filter(l => l.entryType === 'bag');
+    const favs = logs.filter(l => l.favorite);
 
-    elements.statsTotalPlaces.textContent = places.length;
-    elements.statsTotalBags.textContent = bags.length;
+    if (elements.statsTotalPlaces) elements.statsTotalPlaces.textContent = places.length;
+    if (elements.statsTotalBags) elements.statsTotalBags.textContent = bags.length;
+    if (elements.statsTotalFavs) elements.statsTotalFavs.textContent = favs.length;
 
     const avg = total > 0 ? (logs.reduce((s, l) => s + (l.rating || 0), 0) / total).toFixed(1) : '0.0';
-    elements.statsScoreAverage.textContent = avg;
+    if (elements.statsScoreAverage) elements.statsScoreAverage.textContent = avg;
 
-    const ratingBuckets = { '5 Étoiles': 0, '4 Étoiles': 0, '3 Étoiles': 0, '2 Étoiles': 0, '1 Étoile': 0 };
+    const ratingBuckets = { '5 ★': 0, '4 ★': 0, '3 ★': 0, '2 ★': 0, '1 ★': 0 };
     logs.forEach(l => {
       const r = Math.round(l.rating || 5);
-      if (r >= 5) ratingBuckets['5 Étoiles']++;
-      else if (r === 4) ratingBuckets['4 Étoiles']++;
-      else if (r === 3) ratingBuckets['3 Étoiles']++;
-      else if (r === 2) ratingBuckets['2 Étoiles']++;
-      else ratingBuckets['1 Étoile']++;
+      if (r >= 5) ratingBuckets['5 ★']++;
+      else if (r === 4) ratingBuckets['4 ★']++;
+      else if (r === 3) ratingBuckets['3 ★']++;
+      else if (r === 2) ratingBuckets['2 ★']++;
+      else ratingBuckets['1 ★']++;
     });
 
     elements.ratingDistribution.innerHTML = Object.entries(ratingBuckets).map(([label, count]) => {
@@ -1939,14 +1945,14 @@
           <div class="dist-bar-track">
             <div class="dist-bar-fill" style="width: ${pct}%;"></div>
           </div>
-          <span class="dist-bar-count">${count} (${pct}%)</span>
+          <span class="dist-bar-count">${count}</span>
         </div>
       `;
     }).join('');
 
     const creators = {};
     logs.forEach(l => {
-      const key = l.entryType === 'bag' ? (l.roaster || 'Torréfacteur') : (l.cafeName || l.name);
+      const key = l.entryType === 'bag' ? (l.roaster || 'Roaster') : (l.cafeName || l.name);
       creators[key] = (creators[key] || 0) + 1;
     });
 
@@ -1972,9 +1978,9 @@
       });
     });
 
-    const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+    const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 12);
     if (sortedTags.length === 0) {
-      elements.flavorCloud.innerHTML = '<p class="text-muted">Aucun arôme enregistré.</p>';
+      elements.flavorCloud.innerHTML = '<p class="text-muted">No tags yet.</p>';
     } else {
       elements.flavorCloud.innerHTML = sortedTags.map(([tag, count]) => `
         <span class="flavor-bubble">
@@ -1986,132 +1992,38 @@
   }
 
   // ==========================================
-  // CARD BUILDERS
+  // CLEAN MINIMAL CARD BUILDERS
   // ==========================================
 
-  function createCard(log) {
-    const isBag = log.entryType === 'bag';
-    const isCutout = log.isCutout;
-    const card = document.createElement('article');
-    card.className = 'coffee-card';
-    card.dataset.id = log.id;
-
-    const dateFormatted = formatDate(log.date);
-    const tagsHtml = (log.tags || []).slice(0, 3).map(tag => 
-      `<span class="tag-pill tag-flavor">#${escapeHtml(tag)}</span>`
-    ).join('');
-
-    const typeBadge = isBag
-      ? `<span class="card-type-pill type-bag-badge">🫘 Mon Café</span>`
-      : `<span class="card-type-pill type-place-badge">☕ Specialty Coffee</span>`;
-
-    const subTitle = isBag
-      ? (log.roaster ? escapeHtml(log.roaster) : 'Torréfacteur')
-      : (log.cafeName || escapeHtml(log.name));
-
-    const priceText = log.price ? `${parseFloat(log.price).toFixed(2)} ${log.currency || '€'}` : '';
-    const photoSrc = isCutout ? (log.cutoutPhoto || log.photo) : (log.photo || getDefaultSVG(isBag));
-
-    const ext = log.extraction || {};
-    const ratioBadge = ext.ratio ? `<span class="tag-pill tag-ratio">⚖️ ${escapeHtml(ext.ratio)}</span>` : '';
-
-    card.innerHTML = `
-      <div class="card-photo-box ${isCutout ? 'is-cutout-preview' : ''}">
-        <img src="${photoSrc}" alt="${escapeHtml(log.name)}" loading="lazy">
-        ${typeBadge}
-        <button class="card-fav-btn" data-action="toggle-fav" title="${log.favorite ? 'Retirer favori' : 'Ajouter favori'}">
-          ${log.favorite ? '❤️' : '🤍'}
-        </button>
-        <div class="card-rating-badge">
-          <span>★</span>
-          <span>${(log.rating || 5).toFixed(1)}</span>
-        </div>
-        <div class="card-date-badge">${dateFormatted}</div>
-      </div>
-
-      <div class="card-content">
-        <div class="card-header-line">
-          <h3 class="card-title text-truncate" title="${escapeHtml(log.name)}">${escapeHtml(log.name)}</h3>
-          ${priceText ? `<span class="card-price">${priceText}</span>` : ''}
-        </div>
-
-        <div class="card-cafe-row">
-          <span class="cafe-pin">${isBag ? '🏷️' : '📍'}</span>
-          <span class="cafe-name text-truncate">${subTitle}</span>
-          ${log.location ? `<span class="bullet">•</span><span class="cafe-loc text-truncate">${escapeHtml(log.location)}</span>` : ''}
-        </div>
-
-        <div class="card-tags-row">
-          ${log.brewMethod ? `<span class="tag-pill tag-brew">${escapeHtml(log.brewMethod)}</span>` : ''}
-          ${ratioBadge}
-          ${tagsHtml}
-        </div>
-
-        ${log.mapsUrl ? `
-          <a href="${log.mapsUrl}" target="_blank" rel="noopener noreferrer" class="card-maps-shortcut" onclick="event.stopPropagation()">
-            🗺️ Google Maps
-          </a>
-        ` : ''}
-
-        ${log.notes ? `<p class="card-notes-preview">"${escapeHtml(log.notes)}"</p>` : ''}
-      </div>
-    `;
-
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('[data-action="toggle-fav"]')) {
-        e.stopPropagation();
-        toggleFavorite(log.id);
-        return;
-      }
-      openDetailModal(log);
-    });
-
-    return card;
-  }
-
   function createPlaceCard(place) {
-    const card = document.createElement('div');
+    const card = document.createElement('article');
     card.className = 'place-card';
     card.dataset.id = place.id;
 
     const mapsLink = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || ''))}`;
+    const tagsHtml = (place.tags || []).slice(0, 2).map(t => `<span class="tag-pill tag-flavor">${escapeHtml(t)}</span>`).join('');
 
     card.innerHTML = `
-      <div class="card-photo-box" style="height: 180px;">
+      <div class="card-photo-box">
         <img src="${place.photo || getDefaultSVG(false)}" alt="${escapeHtml(place.name)}" loading="lazy">
-        <button class="card-fav-btn" data-action="toggle-fav">
+        <button class="card-fav-btn" data-action="toggle-fav" aria-label="Favorite">
           ${place.favorite ? '❤️' : '🤍'}
         </button>
         <div class="card-rating-badge">★ ${(place.rating || 5).toFixed(1)}</div>
       </div>
 
       <div class="place-card-body">
-        <div class="place-card-header">
-          <div>
-            <h3 class="place-card-title">${escapeHtml(place.name)}</h3>
-            <div class="place-card-loc">
-              <span>📍</span>
-              <span>${escapeHtml(place.location || 'Adresse')}</span>
-            </div>
-          </div>
+        <h3 class="place-card-title text-truncate">${escapeHtml(place.name)}</h3>
+        <div class="place-card-loc text-truncate">
+          <span>📍</span>
+          <span class="text-truncate">${escapeHtml(place.location || 'Specialty Coffee')}</span>
         </div>
 
-        ${place.drinksTasted ? `
-          <div class="place-card-drinks">
-            <div class="place-drinks-label">☕ Boissons & Douceurs testées :</div>
-            <div>${escapeHtml(place.drinksTasted)}</div>
-          </div>
-        ` : ''}
-
-        ${place.notes ? `<p class="card-notes-preview">"${escapeHtml(place.notes)}"</p>` : ''}
-
-        <div class="place-card-actions">
-          <a href="${mapsLink}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" onclick="event.stopPropagation()">
-            🗺️ Google Maps
+        <div class="place-card-footer">
+          <div class="place-card-tags">${tagsHtml}</div>
+          <a href="${mapsLink}" target="_blank" rel="noopener noreferrer" class="card-maps-shortcut" style="margin-top:0;" onclick="event.stopPropagation()">
+            Maps ↗
           </a>
-          <button class="btn btn-primary btn-sm btn-pill" data-action="view-details">
-            Voir Détails
-          </button>
         </div>
       </div>
     `;
@@ -2129,39 +2041,28 @@
   }
 
   function createBagStickerCard(bag) {
-    const card = document.createElement('div');
+    const card = document.createElement('article');
     card.className = 'bag-card';
     card.dataset.id = bag.id;
 
     const photoSrc = bag.cutoutPhoto || bag.photo || getDefaultSVG(true);
     const ext = bag.extraction || {};
     const ratioText = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : '');
+    const metaParts = [bag.origin, bag.process, ratioText].filter(Boolean);
 
     card.innerHTML = `
       <div class="bag-sticker-stage">
         <img src="${photoSrc}" class="bag-sticker-img" alt="${escapeHtml(bag.name)}" loading="lazy">
-        <button class="card-fav-btn" data-action="toggle-fav">
+        <button class="card-fav-btn" data-action="toggle-fav" aria-label="Favorite">
           ${bag.favorite ? '❤️' : '🤍'}
         </button>
         <div class="card-rating-badge">★ ${(bag.rating || 5).toFixed(1)}</div>
       </div>
 
       <div class="bag-card-content">
-        <span class="bag-roaster-name">${escapeHtml(bag.roaster || 'Torréfacteur')}</span>
+        <span class="bag-roaster-name text-truncate">${escapeHtml(bag.roaster || 'Roaster')}</span>
         <h3 class="bag-coffee-title text-truncate">${escapeHtml(bag.name)}</h3>
-        
-        <div class="bag-specs-row">
-          ${bag.origin ? `<span class="tag-pill tag-roaster">🌍 ${escapeHtml(bag.origin)}</span>` : ''}
-          ${bag.process ? `<span class="tag-pill tag-brew">⚙️ ${escapeHtml(bag.process)}</span>` : ''}
-          ${ratioText ? `<span class="tag-pill tag-ratio">⚖️ ${escapeHtml(ratioText)}</span>` : ''}
-        </div>
-
-        <div class="bag-scores-mini-row">
-          <span class="mini-score-pill">👅 Goût ${(bag.tasteRating || bag.rating || 5).toFixed(1)}</span>
-          <span class="mini-score-pill">👃 Arôme ${(bag.aromaRating || bag.rating || 5).toFixed(1)}</span>
-        </div>
-
-        ${bag.notes ? `<p class="card-notes-preview">"${escapeHtml(bag.notes)}"</p>` : ''}
+        ${metaParts.length > 0 ? `<div class="bag-meta-line">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
       </div>
     `;
 
@@ -2186,8 +2087,8 @@
     const isBag = log.entryType === 'bag';
     const isCutout = log.isCutout;
 
-    elements.detailTypeBadge.textContent = isBag ? '🫘 Mon Café' : '☕ Specialty Coffee';
-    elements.detailSubBadge.textContent = isBag ? (log.process || 'Grain') : (log.brewMethod || 'Specialty');
+    elements.detailTypeBadge.textContent = isBag ? '🫘 Grain' : '☕ Place';
+    elements.detailSubBadge.textContent = isBag ? (log.process || 'Beans') : (log.brewMethod || 'Specialty');
     elements.detailRating.textContent = `${(log.rating || 5).toFixed(1)} ★`;
 
     const photoSrc = isCutout ? (log.cutoutPhoto || log.photo) : (log.photo || getDefaultSVG(isBag));
@@ -2196,10 +2097,9 @@
     elements.detailFavToggleBtn.textContent = log.favorite ? '❤️' : '🤍';
 
     elements.detailName.textContent = log.name;
-    elements.detailCafe.textContent = isBag ? (log.roaster || 'Torréfacteur') : (log.cafeName || log.name);
-    elements.detailLocation.textContent = log.location || (isBag ? log.origin : 'Lieu');
+    elements.detailCafe.textContent = isBag ? (log.roaster || 'Roaster') : (log.cafeName || log.name);
+    elements.detailLocation.textContent = log.location || (isBag ? log.origin : 'Coffee Shop');
 
-    // Google Maps Link
     if (log.mapsUrl) {
       elements.detailMapsLink.href = log.mapsUrl;
       elements.detailMapsLink.style.display = 'inline-flex';
@@ -2211,7 +2111,6 @@
       elements.detailMapsLink.style.display = 'none';
     }
 
-    // Drinks box for places
     if (!isBag && log.drinksTasted) {
       elements.detailDrinksBox.style.display = 'block';
       elements.detailDrinksText.textContent = log.drinksTasted;
@@ -2219,36 +2118,33 @@
       elements.detailDrinksBox.style.display = 'none';
     }
 
-    // Sensory Pills (Goût & Arôme)
     if (isBag) {
       elements.detailSensoryPillsRow.style.display = 'flex';
       elements.detailTasteScore.textContent = `${(log.tasteRating || log.rating || 5).toFixed(1)} ★`;
       elements.detailAromaScore.textContent = `${(log.aromaRating || log.rating || 5).toFixed(1)} ★`;
-      elements.detailLabelVibe.textContent = '✨ Finale en bouche';
+      elements.detailLabelVibe.textContent = '✨ Finish';
     } else {
       elements.detailSensoryPillsRow.style.display = 'none';
-      elements.detailLabelVibe.textContent = '🪴 Vibe / Ambiance';
+      elements.detailLabelVibe.textContent = '🪴 Vibe';
     }
 
-    // Extraction Recipe Box for bags
     const ext = log.extraction;
     if (isBag && ext && (ext.dose || ext.water || ext.method || ext.grind)) {
       elements.detailExtractionBox.style.display = 'flex';
       elements.detailRatioPill.textContent = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : '1:--');
       
       elements.detailRecipeGrid.innerHTML = `
-        <div class="recipe-spec-pill"><span class="spec-lbl">Méthode</span><span class="spec-val">${escapeHtml(ext.method || log.brewMethod || 'V60')}</span></div>
+        <div class="recipe-spec-pill"><span class="spec-lbl">Method</span><span class="spec-val">${escapeHtml(ext.method || log.brewMethod || 'V60')}</span></div>
         ${ext.dose ? `<div class="recipe-spec-pill"><span class="spec-lbl">Dose</span><span class="spec-val">${escapeHtml(ext.dose)}g</span></div>` : ''}
-        ${ext.water ? `<div class="recipe-spec-pill"><span class="spec-lbl">Eau</span><span class="spec-val">${escapeHtml(ext.water)}g</span></div>` : ''}
-        ${ext.grind ? `<div class="recipe-spec-pill"><span class="spec-lbl">Mouture</span><span class="spec-val">${escapeHtml(ext.grind)}</span></div>` : ''}
-        ${ext.temp ? `<div class="recipe-spec-pill"><span class="spec-lbl">Température</span><span class="spec-val">${escapeHtml(ext.temp)}°C</span></div>` : ''}
-        ${ext.time ? `<div class="recipe-spec-pill"><span class="spec-lbl">Temps</span><span class="spec-val">${escapeHtml(ext.time)}</span></div>` : ''}
+        ${ext.water ? `<div class="recipe-spec-pill"><span class="spec-lbl">Water</span><span class="spec-val">${escapeHtml(ext.water)}g</span></div>` : ''}
+        ${ext.grind ? `<div class="recipe-spec-pill"><span class="spec-lbl">Grind</span><span class="spec-val">${escapeHtml(ext.grind)}</span></div>` : ''}
+        ${ext.temp ? `<div class="recipe-spec-pill"><span class="spec-lbl">Temp</span><span class="spec-val">${escapeHtml(ext.temp)}°C</span></div>` : ''}
+        ${ext.time ? `<div class="recipe-spec-pill"><span class="spec-lbl">Time</span><span class="spec-val">${escapeHtml(ext.time)}</span></div>` : ''}
       `;
     } else {
       elements.detailExtractionBox.style.display = 'none';
     }
 
-    // Meta Pills
     elements.detailMetaPills.innerHTML = '';
     const addPill = (label, val) => {
       if (!val) return;
@@ -2260,16 +2156,17 @@
 
     addPill('Date', formatDate(log.date));
     if (isBag) {
-      addPill('Origine', log.origin);
+      addPill('Origin', log.origin);
       addPill('Process', log.process);
-      addPill('Variété', log.variety);
-      addPill('Torréfaction', formatDate(log.roastDate));
+      addPill('Variety', log.variety);
+      addPill('Roast Date', formatDate(log.roastDate));
+    } else if (log.vibeRating) {
+      addPill('Vibe', `${log.vibeRating}/5`);
     }
     if (log.price) {
-      addPill('Prix', `${parseFloat(log.price).toFixed(2)} ${log.currency || '€'}`);
+      addPill('Price', `${parseFloat(log.price).toFixed(2)} ${log.currency || '€'}`);
     }
 
-    // Sensory Bars (Mes Cafés only)
     if (elements.detailFlavorBars) {
       elements.detailFlavorBars.style.display = isBag ? 'block' : 'none';
     }
@@ -2282,19 +2179,17 @@
       });
     }
 
-    // Tags
     elements.detailTagsList.innerHTML = (log.tags && log.tags.length > 0)
       ? log.tags.map(t => `<span class="tag-pill tag-flavor">#${escapeHtml(t)}</span>`).join('')
-      : '<span class="text-muted">Aucun tag</span>';
+      : '<span class="text-muted">No tags</span>';
 
-    // Notes
-    elements.detailNotes.textContent = log.notes || 'Aucun commentaire enregistré.';
+    elements.detailNotes.textContent = log.notes || 'No notes yet.';
 
     openModal(elements.detailModal);
   }
 
   // ==========================================
-  // ADD / EDIT COFFEE MODAL LOGIC
+  // LOG PLACE / LOG GRAIN DRAWER LOGIC
   // ==========================================
 
   function openCoffeeModal(existingLog = null, defaultType = 'place') {
@@ -2303,19 +2198,17 @@
     isCurrentPhotoCutout = false;
     elements.cutoutActiveBadge.style.display = 'none';
 
-    // Reset auto-fill state
     currentPlaceSuggestions = [];
     highlightedSuggestionIdx = -1;
     isMapsUrlAutoFilled = false;
     lastResolvedMapsUrl = '';
     if (elements.placeLatInput) elements.placeLatInput.value = '';
     if (elements.placeLngInput) elements.placeLngInput.value = '';
-    if (elements.mapsOptionalDetails) elements.mapsOptionalDetails.open = false;
+    if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = false;
     hidePlaceSuggestions();
     setAutofillBanner('');
     updateMapsLinkedPill();
 
-    // Remove any previous error highlights
     elements.placeNameInput.classList.remove('input-error');
     elements.bagNameInput.classList.remove('input-error');
     elements.bagRoasterInput.classList.remove('input-error');
@@ -2324,9 +2217,6 @@
       editingLogId = existingLog.id;
       const type = existingLog.entryType || 'place';
       setEntryType(type);
-
-      elements.coffeeModalTitle.textContent = type === 'place' ? 'Modifier le Specialty Coffee' : 'Modifier Mon Café';
-      elements.modalEmojiIcon.textContent = type === 'place' ? '🏬' : '🫘';
       elements.entryId.value = existingLog.id;
 
       if (type === 'place') {
@@ -2346,7 +2236,7 @@
         elements.bagNameInput.value = existingLog.name || '';
         elements.bagRoasterInput.value = existingLog.roaster || '';
         elements.bagOriginInput.value = existingLog.origin || '';
-        elements.bagProcessInput.value = existingLog.process || 'Anaérobie Naturel';
+        elements.bagProcessInput.value = existingLog.process || 'Anaerobic Natural';
         elements.bagVarietyInput.value = existingLog.variety || '';
         elements.bagRoastDateInput.value = existingLog.roastDate || '';
         elements.bagBrewMethodInput.value = existingLog.brewMethod || 'V60 / Pour Over';
@@ -2396,15 +2286,16 @@
         existingLog.tags.forEach(t => selectedTags.add(t));
       }
     } else {
-      // New Entry Defaults
       editingLogId = null;
       setEntryType(defaultType);
-
-      elements.coffeeModalTitle.textContent = defaultType === 'place' ? 'Loguer un Specialty Coffee' : 'Loguer un Café';
-      elements.modalEmojiIcon.textContent = defaultType === 'place' ? '🏬' : '🫘';
       elements.entryId.value = '';
       elements.dateInput.value = getTodayDateString();
       setRatingValue(5.0);
+
+      if (elements.placeVibeInput) {
+        elements.placeVibeInput.value = 5;
+        if (elements.placeVibeBadge) elements.placeVibeBadge.textContent = '5/5';
+      }
 
       elements.extractDoseInput.value = 15;
       elements.extractWaterInput.value = 250;
@@ -2438,10 +2329,10 @@
     renderSelectedTags();
     openModal(elements.coffeeModal);
 
-    if (defaultType === 'place') {
-      elements.placeNameInput.focus();
-    } else {
-      elements.bagNameInput.focus();
+    // Avoid auto-focusing inputs on touch mobile so keyboard doesn't jump immediately over the bottom sheet
+    if (window.innerWidth > 768) {
+      if (defaultType === 'place') elements.placeNameInput.focus();
+      else elements.bagNameInput.focus();
     }
   }
 
@@ -2515,7 +2406,7 @@
       if (!name) {
         elements.placeNameInput.classList.add('input-error');
         elements.placeNameInput.focus();
-        showToast('Veuillez saisir le nom du café / lieu ! 📍');
+        showToast('Please enter a place name 📍');
         return;
       }
     } else {
@@ -2527,13 +2418,13 @@
       if (!name) {
         elements.bagNameInput.classList.add('input-error');
         elements.bagNameInput.focus();
-        showToast('Veuillez saisir le nom du café ! 🫘');
+        showToast('Please enter a coffee name 🫘');
         return;
       }
       if (!roaster) {
         elements.bagRoasterInput.classList.add('input-error');
         elements.bagRoasterInput.focus();
-        showToast('Veuillez saisir le nom du torréfacteur ! 🏷️');
+        showToast('Please enter the roaster name 🏷️');
         return;
       }
     }
@@ -2622,17 +2513,17 @@
       else logs.unshift(logData);
 
       closeCoffeeModal();
+      switchMainTab(type === 'bag' ? 'bags' : 'places');
       renderAll();
-      showToast(type === 'place' ? 'Specialty Coffee enregistré avec succès ! ☕✨' : 'Café enregistré dans votre collection ! 🫘✨');
+      showToast(type === 'place' ? 'Place logged! ☕✨' : 'Grain logged! 🫘✨');
     } catch (err) {
       console.error('Save error:', err);
-      // Fallback in memory
       const idx = logs.findIndex(l => l.id === logData.id);
       if (idx >= 0) logs[idx] = logData;
       else logs.unshift(logData);
       closeCoffeeModal();
       renderAll();
-      showToast('Enregistré dans la session locale ! ☕');
+      showToast('Saved locally ☕');
     }
   }
 
@@ -2649,7 +2540,7 @@
     }
 
     renderAll();
-    showToast(log.favorite ? 'Ajouté aux favoris ❤️' : 'Retiré des favoris');
+    showToast(log.favorite ? 'Added to favorites ❤️' : 'Removed from favorites');
   }
 
   // ==========================================
@@ -2689,9 +2580,9 @@
 
   function generateDoodlePhoto() {
     const isBag = currentEntryType === 'bag';
-    const doodle = isBag ? window.SAMPLE_COFFEES[1].photo : window.SAMPLE_COFFEES[0].photo;
+    const doodle = isBag ? window.SAMPLE_COFFEES[1].photo : window.SAMPLE_COFFEES[2].photo;
     setPreviewPhoto(doodle, isBag);
-    showToast('Illustration générée ! 🎨');
+    showToast('Doodle generated! 🎨');
   }
 
   function handleFileUpload(e) {
@@ -2700,10 +2591,10 @@
 
     compressAndProcessImage(file, (dataUrl) => {
       setPreviewPhoto(dataUrl, false);
-      showToast('Image importée ! 📷');
+      showToast('Photo loaded 📷');
       if (currentEntryType === 'bag') {
         setTimeout(() => {
-          if (confirm('Souhaitez-vous détourer ce sachet de café ?')) {
+          if (confirm('Cut out the coffee bag background into a sticker?')) {
             openCutoutStudio();
           }
         }, 300);
@@ -2714,7 +2605,7 @@
 
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert('L\'accès caméra n\'est pas supporté par ce navigateur. Utilisez le bouton "Choisir Image".');
+      alert('Camera access is not supported in this browser. Use Gallery instead.');
       return;
     }
 
@@ -2731,7 +2622,7 @@
         elements.cameraVideo.srcObject = cameraStream;
         openModal(elements.cameraModal);
       } catch (e2) {
-        alert('Impossible d\'accéder à la caméra. Autorisez l\'accès ou utilisez l\'import d\'image.');
+        alert('Unable to access camera. Allow camera permission or pick a photo from Gallery.');
       }
     }
   }
@@ -2808,11 +2699,11 @@
     const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
     setPreviewPhoto(dataUrl, false);
     stopCamera();
-    showToast('Photo capturée ! 📸✨');
+    showToast('Photo captured! 📸');
 
     if (currentEntryType === 'bag') {
       setTimeout(() => {
-        if (confirm('Voulez-vous détourer le sachet maintenant ?')) {
+        if (confirm('Cut out the coffee bag background into a sticker?')) {
           openCutoutStudio();
         }
       }, 300);
@@ -3181,7 +3072,7 @@
     const cutoutPngDataUrl = cutoutCanvas.toDataURL('image/png');
     setPreviewPhoto(cutoutPngDataUrl, true);
     closeModal(elements.cutoutModal);
-    showToast('Sachet détouré avec effet sticker appliqué ! ✨');
+    showToast('Sticker cutout applied! ✨');
   }
 
   // ==========================================
@@ -3196,7 +3087,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast('Journal exporté au format JSON ! 📥');
+    showToast('Backup exported! 📥');
   }
 
   function importCoffeeJournal(e) {
@@ -3212,12 +3103,12 @@
           logs = await window.coffeeDB.getAll();
           renderAll();
           closeModal(elements.dataModal);
-          showToast(`Importation réussie (${imported.length} entrées) ! 🎉`);
+          showToast(`Imported ${imported.length} entries 🎉`);
         } else {
-          alert('Format de sauvegarde invalide (tableau JSON attendu).');
+          alert('Invalid backup format (expected a JSON array).');
         }
       } catch (err) {
-        alert('Erreur lors de la lecture du fichier : ' + err.message);
+        alert('Error reading file: ' + err.message);
       }
     };
     reader.readAsText(file);
@@ -3225,37 +3116,52 @@
   }
 
   async function reloadDefaultSamples() {
-    if (confirm('Recharger les exemples initiaux (Café Kitsuné, Partisan Café, Kawa Coffee, Dak Roasters) ?')) {
+    if (confirm('Reload default sample places and grains?')) {
       await window.coffeeDB.bulkAdd(window.SAMPLE_COFFEES);
       logs = await window.coffeeDB.getAll();
       renderAll();
       closeModal(elements.dataModal);
-      showToast('Exemples rechargés ! ☕');
+      showToast('Samples reloaded ☕');
     }
   }
 
   async function clearAllData() {
-    if (confirm('Êtes-vous sûr de vouloir tout supprimer ? Cette action est irréversible.')) {
+    if (confirm('Delete all entries? This cannot be undone.')) {
       await window.coffeeDB.clearAll();
       logs = [];
       renderAll();
       closeModal(elements.dataModal);
-      showToast('Toutes les données ont été effacées.');
+      showToast('All data cleared');
     }
   }
 
   // ==========================================
-  // HELPERS
+  // HELPERS (Rock-Solid Stacked Modal Scroll Lock)
   // ==========================================
 
   function openModal(modalEl) {
+    if (!modalEl) return;
     modalEl.style.display = 'flex';
+    modalEl.classList.add('is-open');
+
+    // Reset internal scroll area cleanly so sheets always open at the top
+    const scrollBox = modalEl.querySelector('.form-scroll-body, .detail-body, .cutout-body, .data-modal-body');
+    if (scrollBox) scrollBox.scrollTop = 0;
+
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
   }
 
   function closeModal(modalEl) {
+    if (!modalEl) return;
     modalEl.style.display = 'none';
-    document.body.style.overflow = '';
+    modalEl.classList.remove('is-open');
+
+    // Only unlock page scroll when NO modals/drawers remain open
+    if (document.querySelectorAll('.modal-overlay.is-open').length === 0) {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
   }
 
   function showToast(message) {
@@ -3264,7 +3170,7 @@
     clearTimeout(elements.toastTimeout);
     elements.toastTimeout = setTimeout(() => {
       elements.toast.style.display = 'none';
-    }, 2800);
+    }, 2600);
   }
 
   function getTodayDateString() {
@@ -3281,7 +3187,7 @@
       const parts = dateStr.split('-');
       if (parts.length === 3) {
         const d = new Date(parts[0], parts[1] - 1, parts[2]);
-        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
       }
       return dateStr;
     } catch {

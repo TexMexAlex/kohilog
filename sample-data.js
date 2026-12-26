@@ -158,15 +158,15 @@ function createCafePlaceDreaminSVG() {
 }
 
 const SAMPLE_COFFEES = [
-  // 1. MON CAFÉ (Rank #1) - Kawa Coffee Worka Sakaro
+  // 1. GRAIN (Rank #1) - Kawa Coffee Worka Sakaro
   {
     id: 'bag-kawa-worka',
     entryType: 'bag',
-    name: 'Worka Sakaro - Anaerobic Natural',
+    name: 'Worka Sakaro',
     roaster: 'Kawa Coffee',
     cafeName: 'Kawa Coffee (Paris)',
-    origin: 'Éthiopie, Gedeb, Yirgacheffe',
-    process: 'Anaérobie Naturel',
+    origin: 'Ethiopia, Yirgacheffe',
+    process: 'Anaerobic Natural',
     variety: 'Heirloom / Dega',
     altitude: '2000m - 2200m',
     roastDate: '2026-10-01',
@@ -180,17 +180,17 @@ const SAMPLE_COFFEES = [
       dose: 15,
       water: 250,
       ratio: '1:16.7',
-      grind: 'Comandante 22 clics (Moyen-Fin)',
+      grind: 'Comandante 22 clicks (Medium-Fine)',
       temp: 92,
       time: '2m40s',
-      notes: 'Bloom 45s avec 50g d\'eau, puis 2 coulées régulières de 100g. Eau filtrée Volvic.'
+      notes: '45s bloom with 50g water, followed by two 100g pours.'
     },
     brewMethod: 'V60 / Pour Over',
     roast: 'Light',
     price: 16.50,
     currency: '€',
-    notes: 'Une bombe aromatique ! Explosion de myrtille mûre, jasmin délicat et finale sucrée au miel. Une de mes plus belles tasses de l\'année.',
-    tags: ['Myrtille', 'Jasmin', 'Pêche', 'Miel', 'Floral', 'Fruité'],
+    notes: 'Aromatic bomb! Burst of ripe blueberry, delicate jasmine, and a sweet honey finish. One of my best cups of the year.',
+    tags: ['Blueberry', 'Jasmine', 'Peach', 'Honey', 'Floral', 'Fruity'],
     flavorProfile: {
       acidity: 5,
       sweetness: 5,
@@ -203,19 +203,19 @@ const SAMPLE_COFFEES = [
     isCutout: true
   },
 
-  // 2. MON CAFÉ (Rank #2) - Dak Coffee Roasters Milky Cake
+  // 2. GRAIN (Rank #2) - Dak Coffee Roasters Milky Cake
   {
     id: 'bag-dak-milky-cake',
     entryType: 'bag',
-    name: 'Milky Cake - Cinnamon & Passionfruit',
+    name: 'Milky Cake',
     roaster: 'Dak Coffee Roasters',
     cafeName: 'Dak Roasters (Amsterdam)',
-    origin: 'Colombie, Huila',
-    process: 'Thermal Shock Maceration',
+    origin: 'Colombia, Huila',
+    process: 'Thermal Shock',
     variety: 'Castillo',
     altitude: '1750m',
     roastDate: '2026-09-25',
-    location: 'Amsterdam, Pays-Bas',
+    location: 'Amsterdam, Netherlands',
     date: '2026-09-29',
     rating: 4.9,
     tasteRating: 4.8,
@@ -225,17 +225,17 @@ const SAMPLE_COFFEES = [
       dose: 18,
       water: 200,
       ratio: '1:11.1',
-      grind: 'Mouture Moyenne',
+      grind: 'Medium',
       temp: 88,
       time: '2m15s',
-      notes: 'Méthode inversée, infusion 1m30 puis pressage lent sur 40s.'
+      notes: 'Inverted method, 1m30s steep then slow 40s press.'
     },
     brewMethod: 'Aeropress',
     roast: 'Light',
     price: 18.00,
     currency: '€',
-    notes: 'Profil gourmand incroyable : arômes de cannelle chaude, gâteau à la cardamome et fruit de la passion. Texture soyeuse.',
-    tags: ['Cannelle', 'Cardamome', 'Vanille', 'Fruit de la Passion', 'Crémeux'],
+    notes: 'Incredible dessert-like profile: warm cinnamon, cardamom cake, and passionfruit with a silky texture.',
+    tags: ['Cinnamon', 'Cardamom', 'Vanilla', 'Creamy'],
     flavorProfile: {
       acidity: 3,
       sweetness: 5,
@@ -248,11 +248,11 @@ const SAMPLE_COFFEES = [
     isCutout: true
   },
 
-  // 3. SPECIALTY COFFEE - Café Kitsuné Palais Royal
+  // 3. PLACE - Café Kitsuné Palais Royal
   {
     id: 'place-kitsune',
     entryType: 'place',
-    name: 'Café Kitsuné - Palais Royal',
+    name: 'Café Kitsuné — Palais Royal',
     cafeName: 'Café Kitsuné',
     location: '51 Galerie de Montpensier, 75001 Paris',
     mapsUrl: 'https://www.google.com/maps/place/Caf%C3%A9+Kitsun%C3%A9+Palais+Royal/@48.865362,2.337197,17z',
@@ -262,11 +262,11 @@ const SAMPLE_COFFEES = [
     rating: 4.9,
     vibeRating: 5,
     brewMethod: 'Espresso & Filter',
-    drinksTasted: 'Matcha Latte glacé, Espresso Éthiopie floral, Sablé Renard',
+    drinksTasted: 'Iced Matcha Latte, Ethiopian Espresso, Fox Shortbread',
     price: 6.50,
     currency: '€',
-    notes: 'Magnifique terrasse sous les arcades du Palais Royal. Espresso vif et floral, sablé signature en forme de renard délicieux. Cadre ultra apaisant.',
-    tags: ['Palais Royal', 'Terrasse', 'Specialty', 'Matcha', 'Cozy'],
+    notes: 'Gorgeous terrace under the Palais Royal arcades. Bright floral espresso and iconic fox shortbread. Super peaceful vibe.',
+    tags: ['Palais Royal', 'Terrace', 'Specialty', 'Cozy'],
     flavorProfile: {
       vibe: 5
     },
@@ -275,7 +275,7 @@ const SAMPLE_COFFEES = [
     isCutout: false
   },
 
-  // 4. SPECIALTY COFFEE - Partisan Café Artisanal
+  // 4. PLACE - Partisan Café Artisanal
   {
     id: 'place-partisan',
     entryType: 'place',
@@ -289,11 +289,11 @@ const SAMPLE_COFFEES = [
     rating: 4.8,
     vibeRating: 5,
     brewMethod: 'Flat White & Cold Brew',
-    drinksTasted: 'Oat Flat White, Cold Brew Tonic au pamplemousse',
+    drinksTasted: 'Oat Flat White, Grapefruit Cold Brew Tonic',
     price: 6.00,
     currency: '€',
-    notes: 'Grand espace industriel animé avec l\'énorme torréfacteur Giesen visible au fond. Baristas passionnés, latte art impeccable.',
-    tags: ['Arts et Métiers', 'Torréfacteur', 'Flat White', 'Spacieux', 'Terrasse'],
+    notes: 'Lively industrial roastery with a huge Giesen roaster in the back. Passionate baristas and spotless latte art.',
+    tags: ['Roaster', 'Flat White', 'Terrace'],
     flavorProfile: {
       vibe: 5
     },
@@ -302,11 +302,11 @@ const SAMPLE_COFFEES = [
     isCutout: false
   },
 
-  // 5. SPECIALTY COFFEE - Ten Belles Canal Saint-Martin
+  // 5. PLACE - Ten Belles Canal Saint-Martin
   {
     id: 'place-tenbelles',
     entryType: 'place',
-    name: 'Ten Belles - Canal Saint-Martin',
+    name: 'Ten Belles',
     cafeName: 'Ten Belles',
     location: '10 Rue de la Grange aux Belles, 75010 Paris',
     mapsUrl: 'https://www.google.com/maps/place/Ten+Belles/@48.872627,2.364654,17z',
@@ -316,11 +316,11 @@ const SAMPLE_COFFEES = [
     rating: 4.9,
     vibeRating: 5,
     brewMethod: 'V60 & Espresso',
-    drinksTasted: 'Filter V60 Kenya Karatu, Cinnamon Roll maison',
+    drinksTasted: 'Kenya V60 Filter, Homemade Cinnamon Roll',
     price: 7.00,
     currency: '€',
-    notes: 'L\'un des pionniers du café de spécialité à Paris ! Ambiance cool à deux pas du Canal Saint-Martin. Café Kenya juteux et acidulé, pâtisseries dingues.',
-    tags: ['Canal Saint-Martin', 'V60', 'Cinnamon Roll', 'Specialty', 'Pionnier'],
+    notes: 'One of Paris specialty coffee pioneers right by Canal Saint-Martin. Juicy Kenyan filter and amazing pastries.',
+    tags: ['Canal Saint-Martin', 'V60', 'Specialty'],
     flavorProfile: {
       vibe: 5
     },
@@ -329,7 +329,7 @@ const SAMPLE_COFFEES = [
     isCutout: false
   },
 
-  // 6. SPECIALTY COFFEE - DREAMIN MAN
+  // 6. PLACE - DREAMIN MAN
   {
     id: 'place-dreaminman',
     entryType: 'place',
@@ -343,11 +343,11 @@ const SAMPLE_COFFEES = [
     rating: 5.0,
     vibeRating: 5,
     brewMethod: 'Pour Over & Flat White',
-    drinksTasted: 'Pour Over Geisha Colombie, Tarte Tatin',
+    drinksTasted: 'Colombian Geisha Pour Over, Tarte Tatin',
     price: 8.00,
     currency: '€',
-    notes: 'Micro-café intime et poétique inspiré des kissaten tokyoïtes. Yuichiro prépare chaque tasse avec une minutie absolue. Tarte tatin légendaire.',
-    tags: ['Oberkampf', 'Kissaten', 'Geisha', 'Pâtisserie', 'Intime', 'Cozy'],
+    notes: 'Intimate kissaten-inspired micro coffee shop. Every cup is brewed with absolute care. Legendary tarte tatin.',
+    tags: ['Oberkampf', 'Kissaten', 'Cozy', 'Specialty'],
     flavorProfile: {
       vibe: 5
     },

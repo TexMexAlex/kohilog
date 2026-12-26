@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "KohiLog — Carnet de Café",
+  "name": "KohiLog — Coffee Diary",
   "short_name": "KohiLog",
-  "description": "Carnet minimaliste et kawaii pour photographier, noter, classer et cartographier vos Specialty Coffees et vos cafés en grains.",
-  "lang": "fr",
+  "description": "Minimalist cute diary to snap, rate, rank, and map your specialty coffee places and coffee grains.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -40,9 +40,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Nouveau Specialty Coffee",
-      "short_name": "Specialty",
-      "description": "Enregistrer un nouveau café visité",
+      "name": "Log Place",
+      "short_name": "Log Place",
+      "description": "Log a new specialty coffee place",
       "url": "./?action=new-place",
       "icons": [
         {
@@ -53,9 +53,9 @@
       ]
     },
     {
-      "name": "Ajouter un Café",
-      "short_name": "Mon Café",
-      "description": "Noter un nouveau café en grains & sa recette",
+      "name": "Log Grain",
+      "short_name": "Log Grain",
+      "description": "Log coffee grains & extraction recipe",
       "url": "./?action=new-bag",
       "icons": [
         {
@@ -66,9 +66,9 @@
       ]
     },
     {
-      "name": "Carte Interactive",
-      "short_name": "Carte",
-      "description": "Voir tous mes Specialty Coffees sur la carte",
+      "name": "Coffee Map",
+      "short_name": "Map",
+      "description": "Explore your visited coffee places on the map",
       "url": "./?tab=places-map",
       "icons": [
         {

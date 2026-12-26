@@ -1,6 +1,6 @@
 // service-worker.js - KohiLog PWA Offline Cache & Fast Load
-const CACHE_NAME = 'kohilog-pwa-v2';
-const RUNTIME_CACHE = 'kohilog-runtime-v2';
+const CACHE_NAME = 'kohilog-pwa-v3';
+const RUNTIME_CACHE = 'kohilog-runtime-v3';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -17,7 +17,6 @@ const APP_SHELL_ASSETS = [
   './icons/apple-touch-icon.png'
 ];
 
-// Install: pre-cache the core app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS))
@@ -25,7 +24,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activate: clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -39,17 +37,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch strategy:
-// - Skip live geocoding / local API requests (always network)
-// - Same-origin app shell: network-first with cache fallback (fast updates on GitHub Pages + offline ready)
-// - External static assets (Google Fonts, Leaflet CDN, CartoDB tiles): stale-while-revalidate
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
 
-  // Never cache live search / geocoding / local API calls
   if (
     url.pathname.includes('/api/') ||
     url.hostname.includes('photon.komoot.io') ||
@@ -58,7 +51,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin files: Network-first, fallback to cache
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -76,12 +68,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // External CDN assets (fonts, Leaflet, map tiles): Cache-first / Stale-while-revalidate
   const isCacheableExternal =
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com') ||
     url.hostname.includes('unpkg.com') ||
-    url.hostname.includes('basemaps.cartocdn.com');
+    url.hostname.includes('tile.openstreetmap.org');
 
   if (isCacheableExternal) {
     event.respondWith(

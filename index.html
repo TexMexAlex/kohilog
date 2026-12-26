@@ -68,11 +68,13 @@
         <div class="header-actions">
           <button id="installPwaBtn" class="btn btn-secondary btn-pill btn-install-pwa" style="display: none;" title="Installer KohiLog sur votre téléphone">
             <span>📲</span>
-            <span class="btn-text">Installer l'app</span>
+            <span class="btn-text label-desktop">Installer l'app</span>
+            <span class="btn-text label-mobile">Installer</span>
           </button>
           <button id="openNewEntryBtn" class="btn btn-primary btn-pill">
             <span class="btn-icon">✨</span>
-            <span class="btn-text">+ Nouveau Log</span>
+            <span class="btn-text label-desktop">+ Nouveau Log</span>
+            <span class="btn-text label-mobile">+ Log</span>
           </button>
           <button id="openDataModalBtn" class="btn btn-secondary btn-icon-only" title="Sauvegarde & Données">
             💾
@@ -86,22 +88,25 @@
       <div class="nav-tabs">
         <button class="nav-tab active" data-tab="all">
           <span class="tab-emoji">☕</span>
-          <span>Tous</span>
+          <span class="tab-text">Tous</span>
           <span class="count-pill" id="totalAllBadge">0</span>
         </button>
         <button class="nav-tab" data-tab="places">
           <span class="tab-emoji">🏬</span>
-          <span>Specialty Coffee</span>
+          <span class="tab-text label-desktop">Specialty Coffee</span>
+          <span class="tab-text label-mobile">Lieux</span>
           <span class="count-pill" id="totalPlacesBadge">0</span>
         </button>
         <button class="nav-tab" data-tab="bags">
           <span class="tab-emoji">🫘</span>
-          <span>Mes Cafés</span>
+          <span class="tab-text label-desktop">Mes Cafés</span>
+          <span class="tab-text label-mobile">Cafés</span>
           <span class="count-pill" id="totalBagsBadge">0</span>
         </button>
         <button class="nav-tab" data-tab="stats">
           <span class="tab-emoji">📊</span>
-          <span>Statistiques</span>
+          <span class="tab-text label-desktop">Statistiques</span>
+          <span class="tab-text label-mobile">Stats</span>
         </button>
       </div>
 

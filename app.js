@@ -46,6 +46,29 @@
   // Detail Modal State
   let activeDetailLog = null;
 
+  // Context-Separated Preset Tags (Places vs Grains)
+  const PLACE_PRESET_TAGS = [
+    { label: '☀️ Terrace', tag: 'Terrace' },
+    { label: '🛋️ Cozy', tag: 'Cozy' },
+    { label: '🏷️ Roaster', tag: 'Roaster' },
+    { label: '☕ Specialty', tag: 'Specialty' },
+    { label: '💻 Wi-Fi', tag: 'Wi-Fi' },
+    { label: '🥐 Pastries', tag: 'Pastries' },
+    { label: '🌞 Sunny', tag: 'Sunny' }
+  ];
+
+  const GRAIN_PRESET_TAGS = [
+    { label: '🌸 Floral', tag: 'Floral' },
+    { label: '🍓 Fruity', tag: 'Fruity' },
+    { label: '🍋 Citrus', tag: 'Citrus' },
+    { label: '🍫 Chocolate', tag: 'Chocolate' },
+    { label: '🍯 Caramel', tag: 'Caramel' },
+    { label: '🫐 Berry', tag: 'Berry' },
+    { label: '🍑 Stone Fruit', tag: 'Stone Fruit' },
+    { label: '🌰 Nutty', tag: 'Nutty' },
+    { label: '🌶️ Spiced', tag: 'Spiced' }
+  ];
+
   // DOM Elements Cache
   const elements = {
     // Nav & Segmented Switch
@@ -53,9 +76,16 @@
     viewSections: document.querySelectorAll('.view-section'),
     totalPlacesBadge: document.getElementById('totalPlacesBadge'),
     totalBagsBadge: document.getElementById('totalBagsBadge'),
-    placesModeSwitcher: document.getElementById('placesModeSwitcher'),
-    bagsModeSwitcher: document.getElementById('bagsModeSwitcher'),
+    placesViewToggleBtn: document.getElementById('placesViewToggleBtn'),
+    bagsViewToggleBtn: document.getElementById('bagsViewToggleBtn'),
     mascotBtn: document.getElementById('mascotBtn'),
+
+    // Storage Alert
+    storageAlertBanner: document.getElementById('storageAlertBanner'),
+    storageAlertPct: document.getElementById('storageAlertPct'),
+    openBackupFromAlertBtn: document.getElementById('openBackupFromAlertBtn'),
+    storageUsageText: document.getElementById('storageUsageText'),
+    storageUsageBar: document.getElementById('storageUsageBar'),
 
     // Toolbar
     filterToolbar: document.getElementById('filterToolbar'),
@@ -64,14 +94,11 @@
     searchInput: document.getElementById('searchInput'),
     clearSearchBtn: document.getElementById('clearSearchBtn'),
     sortSelect: document.getElementById('sortSelect'),
-    favFilterBtn: document.getElementById('favFilterBtn'),
 
     // Views
     placesGrid: document.getElementById('placesGrid'),
     placesMapView: document.getElementById('placesMapView'),
     placesMapLeaflet: document.getElementById('placesMapLeaflet'),
-    btnPlacesModeCards: document.getElementById('btnPlacesModeCards'),
-    btnPlacesModeMap: document.getElementById('btnPlacesModeMap'),
     btnMapFilterAll: document.getElementById('btnMapFilterAll'),
     btnMapFilterFav: document.getElementById('btnMapFilterFav'),
     btnMapRecenter: document.getElementById('btnMapRecenter'),
@@ -79,8 +106,6 @@
     mapCountFav: document.getElementById('mapCountFav'),
     bagsGrid: document.getElementById('bagsGrid'),
     bagsRankingLeaderboard: document.getElementById('bagsRankingLeaderboard'),
-    btnModeGallery: document.getElementById('btnModeGallery'),
-    btnModeRanking: document.getElementById('btnModeRanking'),
 
     // Stats Drawer
     openStatsBtn: document.getElementById('openStatsBtn'),
@@ -111,7 +136,6 @@
     // Place Fields
     fieldsSectionPlace: document.getElementById('fieldsSectionPlace'),
     mapsUrlInput: document.getElementById('mapsUrlInput'),
-    extractMapsBtn: document.getElementById('extractMapsBtn'),
     searchMapsBtn: document.getElementById('searchMapsBtn'),
     placeNameInput: document.getElementById('placeNameInput'),
     autoFillNameBtn: document.getElementById('autoFillNameBtn'),
@@ -119,6 +143,9 @@
     placeAutofillBanner: document.getElementById('placeAutofillBanner'),
     placeAutofillText: document.getElementById('placeAutofillText'),
     mapsLinkedPill: document.getElementById('mapsLinkedPill'),
+    placeDetailsToggle: document.getElementById('placeDetailsToggle'),
+    grainExtractionToggle: document.getElementById('grainExtractionToggle'),
+    grainSensoryToggle: document.getElementById('grainSensoryToggle'),
     extraDetailsToggle: document.getElementById('extraDetailsToggle'),
     mapsLinkFieldWrap: document.getElementById('mapsLinkFieldWrap'),
     placeLatInput: document.getElementById('placeLatInput'),
@@ -167,8 +194,10 @@
     currencyInput: document.getElementById('currencyInput'),
     ratingInput: document.getElementById('ratingInput'),
     ratingValueBadge: document.getElementById('ratingValueBadge'),
+    clearRatingBtn: document.getElementById('clearRatingBtn'),
     beansRatingSelector: document.getElementById('beansRatingSelector'),
     ratingLabelText: document.getElementById('ratingLabelText'),
+    applyAvgScoreBtn: document.getElementById('applyAvgScoreBtn'),
     sensoryScoresRow: document.getElementById('sensoryScoresRow'),
     flavorSlidersBox: document.getElementById('flavorSlidersBox'),
     ratingTaste: document.getElementById('ratingTaste'),
@@ -185,6 +214,7 @@
     valVibe: document.getElementById('valVibe'),
     rowVibeSlider: document.getElementById('rowVibeSlider'),
     labelVibeSlider: document.getElementById('labelVibeSlider'),
+    tagsGroupLabel: document.getElementById('tagsGroupLabel'),
     presetTagsContainer: document.getElementById('presetTagsContainer'),
     customTagInput: document.getElementById('customTagInput'),
     addCustomTagBtn: document.getElementById('addCustomTagBtn'),
@@ -220,6 +250,7 @@
     detailName: document.getElementById('detailName'),
     detailCafeRow: document.getElementById('detailCafeRow'),
     detailCafe: document.getElementById('detailCafe'),
+    detailLocBullet: document.getElementById('detailLocBullet'),
     detailLocation: document.getElementById('detailLocation'),
     detailMapsLink: document.getElementById('detailMapsLink'),
     detailDrinksBox: document.getElementById('detailDrinksBox'),
@@ -228,10 +259,15 @@
     detailRatioPill: document.getElementById('detailRatioPill'),
     detailRecipeGrid: document.getElementById('detailRecipeGrid'),
     detailSensoryPillsRow: document.getElementById('detailSensoryPillsRow'),
+    detailTastePill: document.getElementById('detailTastePill'),
+    detailAromaPill: document.getElementById('detailAromaPill'),
     detailTasteScore: document.getElementById('detailTasteScore'),
     detailAromaScore: document.getElementById('detailAromaScore'),
     detailMetaPills: document.getElementById('detailMetaPills'),
     detailFlavorBars: document.getElementById('detailFlavorBars'),
+    detailRowAcidity: document.getElementById('detailRowAcidity'),
+    detailRowSweetness: document.getElementById('detailRowSweetness'),
+    detailRowBody: document.getElementById('detailRowBody'),
     detailBarAcidity: document.getElementById('detailBarAcidity'),
     detailValAcidity: document.getElementById('detailValAcidity'),
     detailBarSweetness: document.getElementById('detailBarSweetness'),
@@ -242,7 +278,9 @@
     detailValVibe: document.getElementById('detailValVibe'),
     detailRowVibe: document.getElementById('detailRowVibe'),
     detailLabelVibe: document.getElementById('detailLabelVibe'),
+    detailTagsSection: document.getElementById('detailTagsSection'),
     detailTagsList: document.getElementById('detailTagsList'),
+    detailNotesBox: document.getElementById('detailNotesBox'),
     detailNotes: document.getElementById('detailNotes'),
     editEntryBtn: document.getElementById('editEntryBtn'),
     deleteEntryBtn: document.getElementById('deleteEntryBtn'),
@@ -260,8 +298,6 @@
 
     // Backup & Data Modal
     openDataModalBtn: document.getElementById('openDataModalBtn'),
-    footerBackupBtn: document.getElementById('footerBackupBtn'),
-    footerResetBtn: document.getElementById('footerResetBtn'),
     dataModal: document.getElementById('dataModal'),
     closeDataModalBtn: document.getElementById('closeDataModalBtn'),
     exportJsonBtn: document.getElementById('exportJsonBtn'),
@@ -284,6 +320,7 @@
     await loadInitialData();
     renderAll();
     handleLaunchShortcuts();
+    updateStorageQuotaUI();
   }
 
   function initPWA() {
@@ -345,13 +382,47 @@
       openCoffeeModal(null, 'bag');
     } else if (tab === 'places-map') {
       switchMainTab('places');
-      if (elements.btnPlacesModeMap) elements.btnPlacesModeMap.click();
+      setPlacesViewMode('map');
     }
 
     if (window.history && window.history.replaceState) {
       const cleanUrl = window.location.pathname + window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);
     }
+  }
+
+  function setPlacesViewMode(mode) {
+    placesSubMode = mode;
+    const isMap = mode === 'map';
+    if (elements.placesGrid) elements.placesGrid.style.display = isMap ? 'none' : 'grid';
+    if (elements.placesMapView) elements.placesMapView.style.display = isMap ? 'flex' : 'none';
+    if (elements.placesViewToggleBtn) {
+      elements.placesViewToggleBtn.classList.toggle('is-alt-view', isMap);
+      elements.placesViewToggleBtn.setAttribute('aria-label', isMap ? 'Switch to Cards view' : 'Switch to Map view');
+      elements.placesViewToggleBtn.querySelector('.view-toggle-icon').textContent = isMap ? '🗂️' : '🗺️';
+      elements.placesViewToggleBtn.querySelector('.view-toggle-text').textContent = isMap ? 'Cards' : 'Map';
+    }
+    if (currentTab === 'places') {
+      if (elements.filterToolbar) elements.filterToolbar.style.display = isMap ? 'none' : 'flex';
+      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = isMap ? 'none' : 'block';
+    }
+    if (isMap) initOrUpdatePlacesMap();
+    else renderPlaces();
+  }
+
+  function setBagsViewMode(mode) {
+    bagSubMode = mode;
+    const isRank = mode === 'ranking';
+    if (elements.bagsGrid) elements.bagsGrid.style.display = isRank ? 'none' : 'grid';
+    if (elements.bagsRankingLeaderboard) elements.bagsRankingLeaderboard.style.display = isRank ? 'flex' : 'none';
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.classList.toggle('is-alt-view', isRank);
+      elements.bagsViewToggleBtn.setAttribute('aria-label', isRank ? 'Switch to Cards view' : 'Switch to Ranking view');
+      elements.bagsViewToggleBtn.querySelector('.view-toggle-icon').textContent = isRank ? '🗂️' : '🏆';
+      elements.bagsViewToggleBtn.querySelector('.view-toggle-text').textContent = isRank ? 'Cards' : 'Rank';
+    }
+    if (isRank) renderBagsRanking();
+    else renderBags();
   }
 
   function switchMainTab(tabName) {
@@ -368,15 +439,15 @@
     const targetView = document.getElementById(`view-${tabName}`);
     if (targetView) targetView.classList.add('active');
 
-    if (elements.placesModeSwitcher) {
-      elements.placesModeSwitcher.style.display = tabName === 'places' ? 'flex' : 'none';
+    if (elements.placesViewToggleBtn) {
+      elements.placesViewToggleBtn.style.display = tabName === 'places' ? 'inline-flex' : 'none';
     }
-    if (elements.bagsModeSwitcher) {
-      elements.bagsModeSwitcher.style.display = tabName === 'bags' ? 'flex' : 'none';
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.style.display = tabName === 'bags' ? 'inline-flex' : 'none';
     }
     if (elements.searchInput) {
       elements.searchInput.placeholder = tabName === 'places'
-        ? 'Search places, city, tags...'
+        ? 'Search places, neighborhood, tags...'
         : 'Search grains, roaster, origin...';
     }
 
@@ -386,6 +457,30 @@
 
     renderContextFilterChips();
     renderCurrentView();
+  }
+
+  async function updateStorageQuotaUI() {
+    if (!window.coffeeDB || !window.coffeeDB.getStorageInfo) return;
+    const info = await window.coffeeDB.getStorageInfo();
+    if (!info) {
+      if (elements.storageUsageText) elements.storageUsageText.textContent = 'IndexedDB active';
+      return;
+    }
+    const usedMB = (info.usage / (1024 * 1024)).toFixed(1);
+    const quotaMB = info.quota > 0 ? Math.round(info.quota / (1024 * 1024)) : 0;
+    if (elements.storageUsageText) {
+      elements.storageUsageText.textContent = quotaMB > 0
+        ? `${usedMB} MB / ${quotaMB} MB (${info.percent}%)`
+        : `${usedMB} MB used`;
+    }
+    if (elements.storageUsageBar) {
+      elements.storageUsageBar.style.width = `${Math.max(info.percent, info.usage > 0 ? 3 : 0)}%`;
+      elements.storageUsageBar.style.backgroundColor = info.percent >= 80 ? 'var(--accent-berry)' : 'var(--accent-matcha)';
+    }
+    if (elements.storageAlertBanner && elements.storageAlertPct) {
+      elements.storageAlertPct.textContent = `${info.percent}%`;
+      elements.storageAlertBanner.style.display = info.percent >= 80 ? 'flex' : 'none';
+    }
   }
 
   // Load Data from IndexedDB
@@ -418,28 +513,17 @@
       });
     });
 
-    // Places Sub-mode switcher (Cards vs Map)
-    elements.btnPlacesModeCards.addEventListener('click', () => {
-      placesSubMode = 'cards';
-      elements.btnPlacesModeCards.classList.add('active');
-      elements.btnPlacesModeMap.classList.remove('active');
-      elements.placesGrid.style.display = 'grid';
-      elements.placesMapView.style.display = 'none';
-      if (elements.filterToolbar) elements.filterToolbar.style.display = 'flex';
-      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = 'block';
-      renderPlaces();
-    });
-
-    elements.btnPlacesModeMap.addEventListener('click', () => {
-      placesSubMode = 'map';
-      elements.btnPlacesModeMap.classList.add('active');
-      elements.btnPlacesModeCards.classList.remove('active');
-      elements.placesGrid.style.display = 'none';
-      elements.placesMapView.style.display = 'flex';
-      if (elements.filterToolbar) elements.filterToolbar.style.display = 'none';
-      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = 'none';
-      initOrUpdatePlacesMap();
-    });
+    // Secondary View Mode Toggle (Cards <-> Map / Rank)
+    if (elements.placesViewToggleBtn) {
+      elements.placesViewToggleBtn.addEventListener('click', () => {
+        setPlacesViewMode(placesSubMode === 'map' ? 'cards' : 'map');
+      });
+    }
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.addEventListener('click', () => {
+        setBagsViewMode(bagSubMode === 'ranking' ? 'gallery' : 'ranking');
+      });
+    }
 
     elements.btnMapFilterAll.addEventListener('click', () => {
       mapFilter = 'all';
@@ -459,31 +543,14 @@
       recenterPlacesMap();
     });
 
-    // Place Ambiance Slider
+    // Place Vibe Slider (marks touched on interaction!)
     if (elements.placeVibeInput && elements.placeVibeBadge) {
       elements.placeVibeInput.addEventListener('input', (e) => {
+        e.target.dataset.touched = 'true';
         elements.placeVibeBadge.textContent = `${e.target.value}/5`;
+        elements.placeVibeBadge.classList.remove('is-unset');
       });
     }
-
-    // Mes Cafés Sub-mode switcher (Galerie vs Classement)
-    elements.btnModeGallery.addEventListener('click', () => {
-      bagSubMode = 'gallery';
-      elements.btnModeGallery.classList.add('active');
-      elements.btnModeRanking.classList.remove('active');
-      elements.bagsGrid.style.display = 'grid';
-      elements.bagsRankingLeaderboard.style.display = 'none';
-      renderBags();
-    });
-
-    elements.btnModeRanking.addEventListener('click', () => {
-      bagSubMode = 'ranking';
-      elements.btnModeRanking.classList.add('active');
-      elements.btnModeGallery.classList.remove('active');
-      elements.bagsGrid.style.display = 'none';
-      elements.bagsRankingLeaderboard.style.display = 'flex';
-      renderBagsRanking();
-    });
 
     // Search and Sort
     elements.searchInput.addEventListener('input', (e) => {
@@ -505,24 +572,48 @@
       renderCurrentView();
     });
 
-    elements.favFilterBtn.addEventListener('click', () => {
-      onlyFavorites = !onlyFavorites;
-      elements.favFilterBtn.classList.toggle('active', onlyFavorites);
-      elements.favFilterBtn.querySelector('.heart-icon').textContent = onlyFavorites ? '❤️' : '🤍';
-      renderCurrentView();
-    });
-
     // Ratio Auto Calculator
     elements.extractDoseInput.addEventListener('input', updateLiveRatio);
     elements.extractWaterInput.addEventListener('input', updateLiveRatio);
 
-    // Taste & Aroma Range inputs
+    // Taste & Aroma Range inputs (mark touched + reveal Auto-Average helper!)
+    const updateSubScoreAvgButton = () => {
+      if (!elements.applyAvgScoreBtn) return;
+      const tTouched = elements.ratingTaste.dataset.touched === 'true';
+      const aTouched = elements.ratingAroma.dataset.touched === 'true';
+      elements.applyAvgScoreBtn.style.display = (tTouched || aTouched) ? 'inline' : 'none';
+    };
+
     elements.ratingTaste.addEventListener('input', (e) => {
+      e.target.dataset.touched = 'true';
       elements.tasteValueBadge.textContent = parseFloat(e.target.value).toFixed(1);
+      elements.tasteValueBadge.classList.remove('is-unset');
+      updateSubScoreAvgButton();
     });
+
     elements.ratingAroma.addEventListener('input', (e) => {
+      e.target.dataset.touched = 'true';
       elements.aromaValueBadge.textContent = parseFloat(e.target.value).toFixed(1);
+      elements.aromaValueBadge.classList.remove('is-unset');
+      updateSubScoreAvgButton();
     });
+
+    if (elements.applyAvgScoreBtn) {
+      elements.applyAvgScoreBtn.addEventListener('click', () => {
+        const vals = [];
+        if (elements.ratingTaste.dataset.touched === 'true') vals.push(parseFloat(elements.ratingTaste.value));
+        if (elements.ratingAroma.dataset.touched === 'true') vals.push(parseFloat(elements.ratingAroma.value));
+        if (vals.length > 0) {
+          const avg = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 2) / 2;
+          setRatingValue(avg);
+          showToast(`Overall rating set to ${avg.toFixed(1)} ★`);
+        }
+      });
+    }
+
+    if (elements.clearRatingBtn) {
+      elements.clearRatingBtn.addEventListener('click', () => setRatingValue(null));
+    }
 
     // Open Modals & Drawers
     elements.openNewEntryBtn.addEventListener('click', () => openCoffeeModal(null, currentTab === 'bags' ? 'bag' : 'place'));
@@ -602,10 +693,19 @@
       }
     });
 
-    // Data Modal Triggers
-    elements.openDataModalBtn.addEventListener('click', () => openModal(elements.dataModal));
-    elements.footerBackupBtn.addEventListener('click', () => openModal(elements.dataModal));
-    elements.footerResetBtn.addEventListener('click', reloadDefaultSamples);
+    // Data Modal & Storage Alert Triggers
+    elements.openDataModalBtn.addEventListener('click', () => {
+      resetTwoStepButtons();
+      updateStorageQuotaUI();
+      openModal(elements.dataModal);
+    });
+    if (elements.openBackupFromAlertBtn) {
+      elements.openBackupFromAlertBtn.addEventListener('click', () => {
+        resetTwoStepButtons();
+        updateStorageQuotaUI();
+        openModal(elements.dataModal);
+      });
+    }
 
     // FORM SAVE - Robust submission attached to both form & button
     elements.coffeeForm.addEventListener('submit', (e) => {
@@ -635,10 +735,11 @@
         mapsExtractTimeout = setTimeout(() => handleMapsUrlAutofill(false), 450);
       }
     });
-    elements.extractMapsBtn.addEventListener('click', () => handleMapsUrlAutofill(true));
-    elements.searchMapsBtn.addEventListener('click', openGoogleMapsSearch);
+    if (elements.searchMapsBtn) {
+      elements.searchMapsBtn.addEventListener('click', openGoogleMapsSearch);
+    }
 
-    // Place Name Live Autocomplete & Auto-Fill
+    // Place Name Live Autocomplete & Unified Auto-Fill
     elements.placeNameInput.addEventListener('input', handlePlaceNameInput);
     elements.placeNameInput.addEventListener('keydown', handlePlaceNameKeydown);
     elements.placeNameInput.addEventListener('focus', () => {
@@ -660,13 +761,15 @@
       setRatingValue(parseFloat(btn.dataset.rating));
     });
 
-    // Sliders
+    // Sensory Sliders (mark touched only when user interacts!)
     ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
       const slider = elements[`slider${trait}`];
       const val = elements[`val${trait}`];
       if (slider && val) {
         slider.addEventListener('input', () => {
-          val.textContent = slider.value;
+          slider.dataset.touched = 'true';
+          val.textContent = `${slider.value}/5`;
+          val.classList.remove('is-unset');
         });
       }
     });
@@ -724,20 +827,56 @@
 
     elements.deleteEntryBtn.addEventListener('click', async () => {
       if (!activeDetailLog) return;
-      if (confirm(`Delete "${activeDetailLog.name}"?`)) {
+      handleTwoStepAction(elements.deleteEntryBtn, 'Tap again to delete', async () => {
+        const deletedName = activeDetailLog.name;
         await window.coffeeDB.delete(activeDetailLog.id);
         logs = logs.filter(l => l.id !== activeDetailLog.id);
         closeModal(elements.detailModal);
         renderAll();
-        showToast('Entry deleted');
-      }
+        updateStorageQuotaUI();
+        showToast(`Deleted "${deletedName}"`);
+      });
     });
 
-    // Backup & Data
+    // Backup & Data (explicit 2-step confirmation for destructive/reset actions)
     elements.exportJsonBtn.addEventListener('click', exportCoffeeJournal);
     elements.importJsonInput.addEventListener('change', importCoffeeJournal);
-    elements.reloadSampleBtn.addEventListener('click', reloadDefaultSamples);
-    elements.clearAllDataBtn.addEventListener('click', clearAllData);
+    elements.reloadSampleBtn.addEventListener('click', () => {
+      handleTwoStepAction(elements.reloadSampleBtn, '⚠️ Tap again to reload sample entries', reloadDefaultSamples);
+    });
+    elements.clearAllDataBtn.addEventListener('click', () => {
+      handleTwoStepAction(elements.clearAllDataBtn, '🚨 Tap again to permanently delete all data', clearAllData);
+    });
+  }
+
+  // Two-step confirmation helper (avoids accidental thumb taps on mobile)
+  const twoStepTimers = new WeakMap();
+  function handleTwoStepAction(btn, confirmText, actionFn) {
+    if (!btn) return;
+    if (btn.dataset.confirming === 'true') {
+      clearTimeout(twoStepTimers.get(btn));
+      resetSingleTwoStepBtn(btn);
+      actionFn();
+      return;
+    }
+    btn.dataset.origText = btn.textContent;
+    btn.dataset.confirming = 'true';
+    btn.textContent = confirmText;
+    btn.classList.add('is-confirming');
+
+    const timer = setTimeout(() => resetSingleTwoStepBtn(btn), 4200);
+    twoStepTimers.set(btn, timer);
+  }
+
+  function resetSingleTwoStepBtn(btn) {
+    if (!btn) return;
+    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+    btn.dataset.confirming = 'false';
+    btn.classList.remove('is-confirming');
+  }
+
+  function resetTwoStepButtons() {
+    [elements.reloadSampleBtn, elements.clearAllDataBtn, elements.deleteEntryBtn].forEach(resetSingleTwoStepBtn);
   }
 
   // ==========================================
@@ -750,6 +889,7 @@
     if (currentTab === 'places') {
       chipsData = [
         { label: 'All', val: 'all' },
+        { label: '❤️ Loved', val: 'fav' },
         { label: '☀️ Terrace', val: 'Terrace' },
         { label: '🛋️ Cozy', val: 'Cozy' },
         { label: '🏷️ Roaster', val: 'Roaster' }
@@ -757,6 +897,7 @@
     } else if (currentTab === 'bags') {
       chipsData = [
         { label: 'All', val: 'all' },
+        { label: '❤️ Loved', val: 'fav' },
         { label: 'Pour Over', val: 'Pour Over' },
         { label: 'Espresso', val: 'Espresso' },
         { label: 'Aeropress', val: 'Aeropress' },
@@ -781,6 +922,19 @@
     });
   }
 
+  function renderPresetTagsForType(type) {
+    if (!elements.presetTagsContainer) return;
+    const list = type === 'bag' ? GRAIN_PRESET_TAGS : PLACE_PRESET_TAGS;
+    if (elements.tagsGroupLabel) {
+      elements.tagsGroupLabel.textContent = type === 'bag' ? 'Tasting notes & tags' : 'Place & vibe tags';
+    }
+    elements.presetTagsContainer.innerHTML = list.map(item => `
+      <button type="button" class="preset-tag ${selectedTags.has(item.tag) ? 'active' : ''}" data-tag="${escapeHtml(item.tag)}">
+        ${escapeHtml(item.label)}
+      </button>
+    `).join('');
+  }
+
   // ==========================================
   // TYPE SWITCHING (LOG PLACE vs LOG GRAIN)
   // ==========================================
@@ -797,8 +951,9 @@
     if (type === 'place') {
       elements.fieldsSectionPlace.style.display = 'flex';
       elements.fieldsSectionBag.style.display = 'none';
-      elements.sensoryScoresRow.style.display = 'none';
-      if (elements.flavorSlidersBox) elements.flavorSlidersBox.style.display = 'none';
+      if (elements.placeDetailsToggle) elements.placeDetailsToggle.style.display = 'block';
+      if (elements.grainExtractionToggle) elements.grainExtractionToggle.style.display = 'none';
+      if (elements.grainSensoryToggle) elements.grainSensoryToggle.style.display = 'none';
       if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'flex';
       elements.coffeeModalTitle.textContent = isEditing ? 'Edit Place' : 'Log Place';
       elements.modalEmojiIcon.textContent = '☕';
@@ -807,14 +962,15 @@
       elements.photoBadgeTag.textContent = '📸 Snap or Map';
       elements.photoPlaceholderTitle.textContent = 'Snap a photo or use a map card';
       elements.photoPlaceholderSub.textContent = 'Optional — cute placeholder used if empty';
-      elements.ratingLabelText.textContent = 'Rating *';
+      elements.ratingLabelText.textContent = 'Overall Rating';
       elements.openCutoutStudioBtn.style.display = 'none';
       if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'inline-flex';
     } else {
       elements.fieldsSectionPlace.style.display = 'none';
       elements.fieldsSectionBag.style.display = 'flex';
-      elements.sensoryScoresRow.style.display = 'grid';
-      if (elements.flavorSlidersBox) elements.flavorSlidersBox.style.display = 'flex';
+      if (elements.placeDetailsToggle) elements.placeDetailsToggle.style.display = 'none';
+      if (elements.grainExtractionToggle) elements.grainExtractionToggle.style.display = 'block';
+      if (elements.grainSensoryToggle) elements.grainSensoryToggle.style.display = 'block';
       if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'none';
       elements.coffeeModalTitle.textContent = isEditing ? 'Edit Grain' : 'Log Grain';
       elements.modalEmojiIcon.textContent = '🫘';
@@ -823,7 +979,7 @@
       elements.photoBadgeTag.textContent = '✂️ Sticker Cutout';
       elements.photoPlaceholderTitle.textContent = 'Snap a photo of your coffee bag';
       elements.photoPlaceholderSub.textContent = 'Tap Cutout afterwards for a sticker look!';
-      elements.ratingLabelText.textContent = 'Overall Rating *';
+      elements.ratingLabelText.textContent = 'Overall Rating';
       if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'none';
 
       updateLiveRatio();
@@ -832,6 +988,8 @@
         elements.openCutoutStudioBtn.style.display = 'inline-flex';
       }
     }
+
+    renderPresetTagsForType(type);
   }
 
   function updateLiveRatio() {
@@ -1208,8 +1366,8 @@
     if (!force && url === lastResolvedMapsUrl) return;
     lastResolvedMapsUrl = url;
 
-    const btn = elements.extractMapsBtn;
-    const origBtnText = btn ? btn.textContent : '⚡ Parse';
+    const btn = elements.autoFillNameBtn;
+    const origBtnText = btn ? btn.textContent : '✨ Find';
     if (btn) {
       btn.disabled = true;
       btn.textContent = '⏳';
@@ -1421,12 +1579,22 @@
     const query = elements.placeNameInput.value.trim();
     if (query.length < 2) {
       elements.placeNameInput.focus();
-      showToast('Type a café name (e.g. Ten Belles, Kitsuné)... ☕');
+      showToast('Type a café name or paste a Google Maps link ☕');
+      return;
+    }
+
+    // Unified experience: if the user pasted a Google Maps link into the name field, parse it directly!
+    if (/^https?:\/\/.*(?:google\.|goo\.gl|g\.co|share\.google)/i.test(query)) {
+      hidePlaceSuggestions();
+      elements.mapsUrlInput.value = query;
+      elements.placeNameInput.value = '';
+      updateMapsLinkedPill();
+      handleMapsUrlAutofill(true);
       return;
     }
 
     const btn = elements.autoFillNameBtn;
-    const origBtnText = btn ? btn.textContent : '✨ Fill';
+    const origBtnText = btn ? btn.textContent : '✨ Find';
     if (btn) {
       btn.disabled = true;
       btn.textContent = '⏳';
@@ -1661,7 +1829,7 @@
         popupContent.innerHTML = `
           <div class="map-popup-photo-wrap">
             <img src="${photoSrc}" alt="${escapeHtml(place.name)}">
-            <div class="map-popup-badge-rating">★ ${(place.rating || 5).toFixed(1)}</div>
+            ${place.rating != null ? `<div class="map-popup-badge-rating">★ ${place.rating.toFixed(1)}</div>` : ''}
           </div>
           <div class="map-popup-body">
             <h4 class="map-popup-title">${escapeHtml(place.name)}</h4>
@@ -1809,45 +1977,93 @@
     elements.placesGrid.innerHTML = '';
 
     if (items.length === 0) {
-      elements.placesGrid.innerHTML = `
+      const hasAnyPlace = allPlaces.length > 0;
+      elements.placesGrid.innerHTML = hasAnyPlace ? `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-mascot">🔍</div>
+          <h3 class="empty-title">No matching places</h3>
+          <p class="empty-desc">Try a different search term or reset your active filters.</p>
+          <div class="empty-actions">
+            <button class="btn btn-secondary btn-pill" id="emptyResetPlaceFiltersBtn">Reset filters</button>
+          </div>
+        </div>
+      ` : `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">☕</div>
-          <h3 class="empty-title">No places yet</h3>
-          <p class="empty-desc">Tap + to log your favorite specialty coffee spot.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Log Place</button>
+          <h3 class="empty-title">Welcome to KohiLog!</h3>
+          <p class="empty-desc">Start your coffee map by logging your first specialty café, or load sample spots to explore.</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Log my first place</button>
+            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesPlaceBtn">✨ Load sample cafés</button>
+          </div>
         </div>
       `;
-      const btn = document.getElementById('emptyAddPlaceBtn');
-      if (btn) btn.addEventListener('click', () => openCoffeeModal(null, 'place'));
+      const addBtn = document.getElementById('emptyAddPlaceBtn');
+      if (addBtn) addBtn.addEventListener('click', () => openCoffeeModal(null, 'place'));
+      const loadBtn = document.getElementById('emptyLoadSamplesPlaceBtn');
+      if (loadBtn) loadBtn.addEventListener('click', reloadDefaultSamples);
+      const resetBtn = document.getElementById('emptyResetPlaceFiltersBtn');
+      if (resetBtn) resetBtn.addEventListener('click', resetSearchAndFilters);
       return;
     }
 
-    items.forEach(place => {
-      elements.placesGrid.appendChild(createPlaceCard(place));
+    items.forEach((place, idx) => {
+      const card = createPlaceCard(place);
+      card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
+      elements.placesGrid.appendChild(card);
     });
+  }
+
+  function resetSearchAndFilters() {
+    searchQuery = '';
+    activeContextFilter = 'all';
+    if (elements.searchInput) elements.searchInput.value = '';
+    if (elements.clearSearchBtn) elements.clearSearchBtn.style.display = 'none';
+    renderContextFilterChips();
+    renderCurrentView();
   }
 
   // View 2A: Grains Cards
   function renderBags() {
+    const allBags = logs.filter(l => l.entryType === 'bag');
     const items = getFilteredAndSortedLogs().filter(l => l.entryType === 'bag');
     elements.bagsGrid.innerHTML = '';
 
     if (items.length === 0) {
-      elements.bagsGrid.innerHTML = `
+      const hasAnyBag = allBags.length > 0;
+      elements.bagsGrid.innerHTML = hasAnyBag ? `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-mascot">🔍</div>
+          <h3 class="empty-title">No matching grains</h3>
+          <p class="empty-desc">Try clearing your search or switching back to All.</p>
+          <div class="empty-actions">
+            <button class="btn btn-secondary btn-pill" id="emptyResetBagFiltersBtn">Reset filters</button>
+          </div>
+        </div>
+      ` : `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🫘</div>
-          <h3 class="empty-title">No grains yet</h3>
-          <p class="empty-desc">Tap + to log coffee grains, ratings, and brew recipes.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Log Grain</button>
+          <h3 class="empty-title">No coffee grains yet</h3>
+          <p class="empty-desc">Snap a coffee bag, track your extraction recipe, or load sample beans to explore.</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Log my first grain</button>
+            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesBagBtn">✨ Load sample cafés</button>
+          </div>
         </div>
       `;
-      const btn = document.getElementById('emptyAddBagBtn');
-      if (btn) btn.addEventListener('click', () => openCoffeeModal(null, 'bag'));
+      const addBtn = document.getElementById('emptyAddBagBtn');
+      if (addBtn) addBtn.addEventListener('click', () => openCoffeeModal(null, 'bag'));
+      const loadBtn = document.getElementById('emptyLoadSamplesBagBtn');
+      if (loadBtn) loadBtn.addEventListener('click', reloadDefaultSamples);
+      const resetBtn = document.getElementById('emptyResetBagFiltersBtn');
+      if (resetBtn) resetBtn.addEventListener('click', resetSearchAndFilters);
       return;
     }
 
-    items.forEach(bag => {
-      elements.bagsGrid.appendChild(createBagStickerCard(bag));
+    items.forEach((bag, idx) => {
+      const card = createBagStickerCard(bag);
+      card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
+      elements.bagsGrid.appendChild(card);
     });
   }
 
@@ -1855,6 +2071,9 @@
   function renderBagsRanking() {
     const items = [...logs.filter(l => l.entryType === 'bag')];
     items.sort((a, b) => {
+      const hasA = a.rating != null || a.tasteRating != null || a.aromaRating != null;
+      const hasB = b.rating != null || b.tasteRating != null || b.aromaRating != null;
+      if (hasA !== hasB) return hasB ? 1 : -1;
       const scoreA = (a.rating || 0) * 2 + (a.tasteRating || a.rating || 0) + (a.aromaRating || a.rating || 0);
       const scoreB = (b.rating || 0) * 2 + (b.tasteRating || b.rating || 0) + (b.aromaRating || b.rating || 0);
       return scoreB - scoreA;
@@ -1867,12 +2086,17 @@
         <div class="empty-state">
           <div class="empty-mascot">🏆</div>
           <h3 class="empty-title">Nothing ranked yet</h3>
-          <p class="empty-desc">Log a few grains to see your top leaderboard.</p>
-          <button class="btn btn-primary btn-pill" id="emptyAddBagRankBtn">+ Log Grain</button>
+          <p class="empty-desc">Log a few grains with ratings to build your leaderboard.</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary btn-pill" id="emptyAddBagRankBtn">+ Log my first grain</button>
+            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesRankBtn">✨ Load sample cafés</button>
+          </div>
         </div>
       `;
       const btn = document.getElementById('emptyAddBagRankBtn');
       if (btn) btn.addEventListener('click', () => openCoffeeModal(null, 'bag'));
+      const loadBtn = document.getElementById('emptyLoadSamplesRankBtn');
+      if (loadBtn) loadBtn.addEventListener('click', reloadDefaultSamples);
       return;
     }
 
@@ -1887,9 +2111,13 @@
       const photoSrc = bag.cutoutPhoto || bag.photo || getDefaultSVG(true);
       const ext = bag.extraction || {};
       const ratio = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : '');
+      const subScores = [];
+      if (bag.tasteRating != null) subScores.push(`<span>👅 ${bag.tasteRating.toFixed(1)}</span>`);
+      if (bag.aromaRating != null) subScores.push(`<span>👃 ${bag.aromaRating.toFixed(1)}</span>`);
 
       const card = document.createElement('div');
       card.className = 'rank-item-card';
+      card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
       card.innerHTML = `
         <div class="rank-medal-badge ${medalClass}">${medalIcon}</div>
         <div class="rank-thumb-wrapper">
@@ -1900,11 +2128,8 @@
           <p class="rank-roaster-sub text-truncate">${escapeHtml(bag.roaster || 'Roaster')}${ratio ? ` · ${escapeHtml(ratio)}` : ''}</p>
         </div>
         <div class="rank-scores-col">
-          <div class="rank-main-score">★ ${(bag.rating || 5).toFixed(1)}</div>
-          <div class="rank-sub-scores">
-            <span>👅 ${(bag.tasteRating || bag.rating || 5).toFixed(1)}</span>
-            <span>👃 ${(bag.aromaRating || bag.rating || 5).toFixed(1)}</span>
-          </div>
+          <div class="rank-main-score">${bag.rating != null ? `★ ${bag.rating.toFixed(1)}` : 'Unrated'}</div>
+          ${subScores.length > 0 ? `<div class="rank-sub-scores">${subScores.join('')}</div>` : ''}
         </div>
       `;
 
@@ -1913,23 +2138,26 @@
     });
   }
 
-  // Stats Drawer
+  // Stats Drawer (unbiased: only rated entries count toward Avg Rating & distribution)
   function renderStats() {
     const total = logs.length;
     const places = logs.filter(l => l.entryType === 'place');
     const bags = logs.filter(l => l.entryType === 'bag');
     const favs = logs.filter(l => l.favorite);
+    const rated = logs.filter(l => typeof l.rating === 'number' && !isNaN(l.rating));
 
     if (elements.statsTotalPlaces) elements.statsTotalPlaces.textContent = places.length;
     if (elements.statsTotalBags) elements.statsTotalBags.textContent = bags.length;
     if (elements.statsTotalFavs) elements.statsTotalFavs.textContent = favs.length;
 
-    const avg = total > 0 ? (logs.reduce((s, l) => s + (l.rating || 0), 0) / total).toFixed(1) : '0.0';
+    const avg = rated.length > 0
+      ? (rated.reduce((s, l) => s + l.rating, 0) / rated.length).toFixed(1)
+      : '—';
     if (elements.statsScoreAverage) elements.statsScoreAverage.textContent = avg;
 
     const ratingBuckets = { '5 ★': 0, '4 ★': 0, '3 ★': 0, '2 ★': 0, '1 ★': 0 };
-    logs.forEach(l => {
-      const r = Math.round(l.rating || 5);
+    rated.forEach(l => {
+      const r = Math.round(l.rating);
       if (r >= 5) ratingBuckets['5 ★']++;
       else if (r === 4) ratingBuckets['4 ★']++;
       else if (r === 3) ratingBuckets['3 ★']++;
@@ -1937,18 +2165,22 @@
       else ratingBuckets['1 ★']++;
     });
 
-    elements.ratingDistribution.innerHTML = Object.entries(ratingBuckets).map(([label, count]) => {
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-      return `
-        <div class="dist-bar-row">
-          <span class="dist-bar-label">${label}</span>
-          <div class="dist-bar-track">
-            <div class="dist-bar-fill" style="width: ${pct}%;"></div>
+    if (rated.length === 0) {
+      elements.ratingDistribution.innerHTML = '<p class="text-muted">No rated entries yet.</p>';
+    } else {
+      elements.ratingDistribution.innerHTML = Object.entries(ratingBuckets).map(([label, count]) => {
+        const pct = Math.round((count / rated.length) * 100);
+        return `
+          <div class="dist-bar-row">
+            <span class="dist-bar-label">${label}</span>
+            <div class="dist-bar-track">
+              <div class="dist-bar-fill" style="width: ${pct}%;"></div>
+            </div>
+            <span class="dist-bar-count">${count}</span>
           </div>
-          <span class="dist-bar-count">${count}</span>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
 
     const creators = {};
     logs.forEach(l => {
@@ -1957,18 +2189,22 @@
     });
 
     const topCreators = Object.entries(creators).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    elements.roastersDistribution.innerHTML = topCreators.map(([creator, count]) => {
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-      return `
-        <div class="dist-bar-row">
-          <span class="dist-bar-label text-truncate">${escapeHtml(creator)}</span>
-          <div class="dist-bar-track">
-            <div class="dist-bar-fill" style="width: ${pct}%; background-color: var(--accent-honey);"></div>
+    if (topCreators.length === 0) {
+      elements.roastersDistribution.innerHTML = '<p class="text-muted">No entries yet.</p>';
+    } else {
+      elements.roastersDistribution.innerHTML = topCreators.map(([creator, count]) => {
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div class="dist-bar-row">
+            <span class="dist-bar-label text-truncate">${escapeHtml(creator)}</span>
+            <div class="dist-bar-track">
+              <div class="dist-bar-fill" style="width: ${pct}%; background-color: var(--accent-honey);"></div>
+            </div>
+            <span class="dist-bar-count">${count}</span>
           </div>
-          <span class="dist-bar-count">${count}</span>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
 
     const tagCounts = {};
     logs.forEach(l => {
@@ -2002,14 +2238,17 @@
 
     const mapsLink = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || ''))}`;
     const tagsHtml = (place.tags || []).slice(0, 2).map(t => `<span class="tag-pill tag-flavor">${escapeHtml(t)}</span>`).join('');
+    const ratingHtml = place.rating != null
+      ? `<div class="card-rating-badge">★ ${place.rating.toFixed(1)}</div>`
+      : '';
 
     card.innerHTML = `
       <div class="card-photo-box">
         <img src="${place.photo || getDefaultSVG(false)}" alt="${escapeHtml(place.name)}" loading="lazy">
-        <button class="card-fav-btn" data-action="toggle-fav" aria-label="Favorite">
+        <button class="card-fav-btn" data-action="toggle-fav" aria-label="${place.favorite ? 'Remove from favorites' : 'Add to favorites'}">
           ${place.favorite ? '❤️' : '🤍'}
         </button>
-        <div class="card-rating-badge">★ ${(place.rating || 5).toFixed(1)}</div>
+        ${ratingHtml}
       </div>
 
       <div class="place-card-body">
@@ -2029,9 +2268,10 @@
     `;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('[data-action="toggle-fav"]')) {
+      const favBtn = e.target.closest('[data-action="toggle-fav"]');
+      if (favBtn) {
         e.stopPropagation();
-        toggleFavorite(place.id);
+        toggleFavorite(place.id, favBtn);
         return;
       }
       openDetailModal(place);
@@ -2049,14 +2289,17 @@
     const ext = bag.extraction || {};
     const ratioText = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : '');
     const metaParts = [bag.origin, bag.process, ratioText].filter(Boolean);
+    const ratingHtml = bag.rating != null
+      ? `<div class="card-rating-badge">★ ${bag.rating.toFixed(1)}</div>`
+      : '';
 
     card.innerHTML = `
       <div class="bag-sticker-stage">
         <img src="${photoSrc}" class="bag-sticker-img" alt="${escapeHtml(bag.name)}" loading="lazy">
-        <button class="card-fav-btn" data-action="toggle-fav" aria-label="Favorite">
+        <button class="card-fav-btn" data-action="toggle-fav" aria-label="${bag.favorite ? 'Remove from favorites' : 'Add to favorites'}">
           ${bag.favorite ? '❤️' : '🤍'}
         </button>
-        <div class="card-rating-badge">★ ${(bag.rating || 5).toFixed(1)}</div>
+        ${ratingHtml}
       </div>
 
       <div class="bag-card-content">
@@ -2067,9 +2310,10 @@
     `;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('[data-action="toggle-fav"]')) {
+      const favBtn = e.target.closest('[data-action="toggle-fav"]');
+      if (favBtn) {
         e.stopPropagation();
-        toggleFavorite(bag.id);
+        toggleFavorite(bag.id, favBtn);
         return;
       }
       openDetailModal(bag);
@@ -2079,36 +2323,49 @@
   }
 
   // ==========================================
-  // DETAIL MODAL LOGIC
+  // DETAIL MODAL LOGIC (Strict Place vs Grain Separation)
   // ==========================================
 
   function openDetailModal(log) {
     activeDetailLog = log;
+    resetSingleTwoStepBtn(elements.deleteEntryBtn);
     const isBag = log.entryType === 'bag';
     const isCutout = log.isCutout;
 
     elements.detailTypeBadge.textContent = isBag ? '🫘 Grain' : '☕ Place';
-    elements.detailSubBadge.textContent = isBag ? (log.process || 'Beans') : (log.brewMethod || 'Specialty');
-    elements.detailRating.textContent = `${(log.rating || 5).toFixed(1)} ★`;
+    elements.detailSubBadge.textContent = isBag ? (log.process || 'Beans') : 'Specialty Coffee';
+    elements.detailRating.textContent = log.rating != null ? `${log.rating.toFixed(1)} ★` : 'Unrated';
 
     const photoSrc = isCutout ? (log.cutoutPhoto || log.photo) : (log.photo || getDefaultSVG(isBag));
     elements.detailPhoto.src = photoSrc;
     elements.detailPhotoWrapper.classList.toggle('is-cutout', !!isCutout);
     elements.detailFavToggleBtn.textContent = log.favorite ? '❤️' : '🤍';
+    elements.detailFavToggleBtn.setAttribute('aria-label', log.favorite ? 'Remove from favorites' : 'Add to favorites');
 
     elements.detailName.textContent = log.name;
     elements.detailCafe.textContent = isBag ? (log.roaster || 'Roaster') : (log.cafeName || log.name);
-    elements.detailLocation.textContent = log.location || (isBag ? log.origin : 'Coffee Shop');
 
-    if (log.mapsUrl) {
-      elements.detailMapsLink.href = log.mapsUrl;
-      elements.detailMapsLink.style.display = 'inline-flex';
-    } else if (!isBag) {
-      const q = encodeURIComponent(`${log.name} ${log.location || ''}`);
-      elements.detailMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${q}`;
-      elements.detailMapsLink.style.display = 'inline-flex';
-    } else {
+    // Strictly hide address & Google Maps button on Grain details!
+    if (isBag) {
+      if (elements.detailLocation) elements.detailLocation.style.display = 'none';
+      if (elements.detailLocBullet) elements.detailLocBullet.style.display = 'none';
       elements.detailMapsLink.style.display = 'none';
+    } else {
+      const hasLoc = Boolean(log.location && log.location.trim());
+      if (elements.detailLocation) {
+        elements.detailLocation.textContent = log.location || '';
+        elements.detailLocation.style.display = hasLoc ? 'inline' : 'none';
+      }
+      if (elements.detailLocBullet) {
+        elements.detailLocBullet.style.display = hasLoc ? 'inline' : 'none';
+      }
+      if (log.mapsUrl) {
+        elements.detailMapsLink.href = log.mapsUrl;
+      } else {
+        const q = encodeURIComponent(`${log.name} ${log.location || ''}`);
+        elements.detailMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${q}`;
+      }
+      elements.detailMapsLink.style.display = 'inline-flex';
     }
 
     if (!isBag && log.drinksTasted) {
@@ -2118,21 +2375,30 @@
       elements.detailDrinksBox.style.display = 'none';
     }
 
-    if (isBag) {
+    // Taste & Aroma pills: Grain only, and only if actually scored
+    if (isBag && (log.tasteRating != null || log.aromaRating != null)) {
       elements.detailSensoryPillsRow.style.display = 'flex';
-      elements.detailTasteScore.textContent = `${(log.tasteRating || log.rating || 5).toFixed(1)} ★`;
-      elements.detailAromaScore.textContent = `${(log.aromaRating || log.rating || 5).toFixed(1)} ★`;
-      elements.detailLabelVibe.textContent = '✨ Finish';
+      if (elements.detailTastePill) {
+        elements.detailTastePill.style.display = log.tasteRating != null ? 'flex' : 'none';
+      }
+      if (log.tasteRating != null) {
+        elements.detailTasteScore.textContent = `${log.tasteRating.toFixed(1)} ★`;
+      }
+      if (elements.detailAromaPill) {
+        elements.detailAromaPill.style.display = log.aromaRating != null ? 'flex' : 'none';
+      }
+      if (log.aromaRating != null) {
+        elements.detailAromaScore.textContent = `${log.aromaRating.toFixed(1)} ★`;
+      }
     } else {
       elements.detailSensoryPillsRow.style.display = 'none';
-      elements.detailLabelVibe.textContent = '🪴 Vibe';
     }
 
+    // Extraction Recipe: Grain only, and only if at least one spec exists
     const ext = log.extraction;
-    if (isBag && ext && (ext.dose || ext.water || ext.method || ext.grind)) {
+    if (isBag && ext && (ext.dose || ext.water || ext.grind || ext.time || ext.temp)) {
       elements.detailExtractionBox.style.display = 'flex';
-      elements.detailRatioPill.textContent = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : '1:--');
-      
+      elements.detailRatioPill.textContent = ext.ratio || (ext.dose && ext.water ? `1:${(ext.water / ext.dose).toFixed(1)}` : 'Recipe');
       elements.detailRecipeGrid.innerHTML = `
         <div class="recipe-spec-pill"><span class="spec-lbl">Method</span><span class="spec-val">${escapeHtml(ext.method || log.brewMethod || 'V60')}</span></div>
         ${ext.dose ? `<div class="recipe-spec-pill"><span class="spec-lbl">Dose</span><span class="spec-val">${escapeHtml(ext.dose)}g</span></div>` : ''}
@@ -2150,7 +2416,7 @@
       if (!val) return;
       const pill = document.createElement('div');
       pill.className = 'meta-pill';
-      pill.innerHTML = `<span class="meta-label">${label}</span><span class="meta-val">${val}</span>`;
+      pill.innerHTML = `<span class="meta-label">${label}</span><span class="meta-val">${escapeHtml(val)}</span>`;
       elements.detailMetaPills.appendChild(pill);
     };
 
@@ -2160,30 +2426,46 @@
       addPill('Process', log.process);
       addPill('Variety', log.variety);
       addPill('Roast Date', formatDate(log.roastDate));
-    } else if (log.vibeRating) {
+    } else if (log.vibeRating != null) {
       addPill('Vibe', `${log.vibeRating}/5`);
     }
     if (log.price) {
       addPill('Price', `${parseFloat(log.price).toFixed(2)} ${log.currency || '€'}`);
     }
 
+    // Sensory Bars: Grain only, and only show traits that were explicitly set
     if (elements.detailFlavorBars) {
-      elements.detailFlavorBars.style.display = isBag ? 'block' : 'none';
-    }
-    if (isBag) {
-      const profile = log.flavorProfile || { acidity: 3, sweetness: 4, body: 4, vibe: 5 };
-      ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
-        const val = profile[trait.toLowerCase()] || 3;
-        if (elements[`detailBar${trait}`]) elements[`detailBar${trait}`].style.width = `${(val / 5) * 100}%`;
-        if (elements[`detailVal${trait}`]) elements[`detailVal${trait}`].textContent = `${val}/5`;
-      });
+      const profile = isBag ? log.flavorProfile : null;
+      const traits = ['Acidity', 'Sweetness', 'Body', 'Vibe'];
+      let anyTraitShown = false;
+
+      if (profile) {
+        traits.forEach(trait => {
+          const val = profile[trait.toLowerCase()];
+          const row = elements[`detailRow${trait}`];
+          if (val != null) {
+            anyTraitShown = true;
+            if (row) row.style.display = 'flex';
+            if (elements[`detailBar${trait}`]) elements[`detailBar${trait}`].style.width = `${(val / 5) * 100}%`;
+            if (elements[`detailVal${trait}`]) elements[`detailVal${trait}`].textContent = `${val}/5`;
+          } else if (row) {
+            row.style.display = 'none';
+          }
+        });
+      }
+      elements.detailFlavorBars.style.display = (isBag && anyTraitShown) ? 'block' : 'none';
+      if (elements.detailLabelVibe) elements.detailLabelVibe.textContent = '✨ Finish';
     }
 
-    elements.detailTagsList.innerHTML = (log.tags && log.tags.length > 0)
+    const hasTags = Array.isArray(log.tags) && log.tags.length > 0;
+    if (elements.detailTagsSection) elements.detailTagsSection.style.display = hasTags ? 'flex' : 'none';
+    elements.detailTagsList.innerHTML = hasTags
       ? log.tags.map(t => `<span class="tag-pill tag-flavor">#${escapeHtml(t)}</span>`).join('')
-      : '<span class="text-muted">No tags</span>';
+      : '';
 
-    elements.detailNotes.textContent = log.notes || 'No notes yet.';
+    const hasNotes = Boolean(log.notes && log.notes.trim());
+    if (elements.detailNotesBox) elements.detailNotesBox.style.display = hasNotes ? 'block' : 'none';
+    elements.detailNotes.textContent = hasNotes ? log.notes : '';
 
     openModal(elements.detailModal);
   }
@@ -2191,6 +2473,25 @@
   // ==========================================
   // LOG PLACE / LOG GRAIN DRAWER LOGIC
   // ==========================================
+
+  function resetUnsetSlider(sliderEl, badgeEl, unsetLabel = 'Not set') {
+    if (!sliderEl) return;
+    sliderEl.dataset.touched = 'false';
+    if (badgeEl) {
+      badgeEl.textContent = unsetLabel;
+      badgeEl.classList.add('is-unset');
+    }
+  }
+
+  function setTouchedSlider(sliderEl, badgeEl, value, suffix = '/5') {
+    if (!sliderEl) return;
+    sliderEl.value = value;
+    sliderEl.dataset.touched = 'true';
+    if (badgeEl) {
+      badgeEl.textContent = suffix === '.1' ? parseFloat(value).toFixed(1) : `${value}${suffix}`;
+      badgeEl.classList.remove('is-unset');
+    }
+  }
 
   function openCoffeeModal(existingLog = null, defaultType = 'place') {
     elements.coffeeForm.reset();
@@ -2204,7 +2505,14 @@
     lastResolvedMapsUrl = '';
     if (elements.placeLatInput) elements.placeLatInput.value = '';
     if (elements.placeLngInput) elements.placeLngInput.value = '';
+
+    // Progressive disclosure: collapse optional sections cleanly on open
+    if (elements.placeDetailsToggle) elements.placeDetailsToggle.open = false;
+    if (elements.grainExtractionToggle) elements.grainExtractionToggle.open = false;
+    if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = false;
     if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = false;
+    if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'none';
+
     hidePlaceSuggestions();
     setAutofillBanner('');
     updateMapsLinkedPill();
@@ -2213,9 +2521,20 @@
     elements.bagNameInput.classList.remove('input-error');
     elements.bagRoasterInput.classList.remove('input-error');
 
+    // Reset all optional sliders to unbiased "unset" state first
+    resetUnsetSlider(elements.placeVibeInput, elements.placeVibeBadge, 'Not set');
+    resetUnsetSlider(elements.ratingTaste, elements.tasteValueBadge, 'Not set');
+    resetUnsetSlider(elements.ratingAroma, elements.aromaValueBadge, 'Not set');
+    ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
+      resetUnsetSlider(elements[`slider${trait}`], elements[`val${trait}`], '—');
+    });
+
     if (existingLog) {
       editingLogId = existingLog.id;
       const type = existingLog.entryType || 'place';
+      if (existingLog.tags) {
+        existingLog.tags.forEach(t => selectedTags.add(t));
+      }
       setEntryType(type);
       elements.entryId.value = existingLog.id;
 
@@ -2228,9 +2547,11 @@
         elements.placeDrinksInput.value = existingLog.drinksTasted || '';
         if (elements.placeLatInput && existingLog.lat != null) elements.placeLatInput.value = existingLog.lat;
         if (elements.placeLngInput && existingLog.lng != null) elements.placeLngInput.value = existingLog.lng;
-        if (elements.placeVibeInput) {
-          elements.placeVibeInput.value = existingLog.vibeRating || (existingLog.flavorProfile ? existingLog.flavorProfile.vibe : 5) || 5;
-          if (elements.placeVibeBadge) elements.placeVibeBadge.textContent = `${elements.placeVibeInput.value}/5`;
+        if (existingLog.vibeRating != null) {
+          setTouchedSlider(elements.placeVibeInput, elements.placeVibeBadge, existingLog.vibeRating, '/5');
+        }
+        if (existingLog.drinksTasted || existingLog.vibeRating != null) {
+          if (elements.placeDetailsToggle) elements.placeDetailsToggle.open = true;
         }
       } else {
         elements.bagNameInput.value = existingLog.name || '';
@@ -2242,37 +2563,55 @@
         elements.bagBrewMethodInput.value = existingLog.brewMethod || 'V60 / Pour Over';
 
         const ext = existingLog.extraction || {};
-        elements.extractDoseInput.value = ext.dose || 15;
-        elements.extractWaterInput.value = ext.water || 250;
+        elements.extractDoseInput.value = ext.dose || '';
+        elements.extractWaterInput.value = ext.water || '';
         elements.extractGrindInput.value = ext.grind || '';
-        elements.extractTempInput.value = ext.temp || 93;
+        elements.extractTempInput.value = ext.temp || '';
         elements.extractTimeInput.value = ext.time || '';
         updateLiveRatio();
 
-        elements.ratingTaste.value = existingLog.tasteRating || existingLog.rating || 5;
-        elements.tasteValueBadge.textContent = (existingLog.tasteRating || existingLog.rating || 5).toFixed(1);
+        if (existingLog.origin || ext.dose || ext.water || ext.grind) {
+          if (elements.grainExtractionToggle) elements.grainExtractionToggle.open = true;
+        }
 
-        elements.ratingAroma.value = existingLog.aromaRating || existingLog.rating || 5;
-        elements.aromaValueBadge.textContent = (existingLog.aromaRating || existingLog.rating || 5).toFixed(1);
+        if (existingLog.tasteRating != null) {
+          setTouchedSlider(elements.ratingTaste, elements.tasteValueBadge, existingLog.tasteRating, '.1');
+        }
+        if (existingLog.aromaRating != null) {
+          setTouchedSlider(elements.ratingAroma, elements.aromaValueBadge, existingLog.aromaRating, '.1');
+        }
+        if (existingLog.tasteRating != null || existingLog.aromaRating != null) {
+          if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'inline';
+        }
+
+        const p = existingLog.flavorProfile;
+        if (p) {
+          ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
+            const val = p[trait.toLowerCase()];
+            if (val != null) {
+              setTouchedSlider(elements[`slider${trait}`], elements[`val${trait}`], val, '/5');
+            }
+          });
+        }
+        if (existingLog.tasteRating != null || existingLog.aromaRating != null || p) {
+          if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = true;
+        }
       }
 
       elements.dateInput.value = existingLog.date || getTodayDateString();
       elements.priceInput.value = existingLog.price || '';
       elements.currencyInput.value = existingLog.currency || '€';
       elements.notesInput.value = existingLog.notes || '';
+      if (existingLog.notes || (existingLog.tags && existingLog.tags.length > 0) || existingLog.price) {
+        if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = true;
+      }
 
       elements.favoriteCheckbox.checked = !!existingLog.favorite;
       const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
       favCard.classList.toggle('active', !!existingLog.favorite);
       favCard.querySelector('.fav-heart-icon').textContent = existingLog.favorite ? '❤️' : '🤍';
 
-      setRatingValue(existingLog.rating || 5);
-
-      const p = existingLog.flavorProfile || { acidity: 3, sweetness: 4, body: 4, vibe: 5 };
-      ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
-        elements[`slider${trait}`].value = p[trait.toLowerCase()] || 3;
-        elements[`val${trait}`].textContent = p[trait.toLowerCase()] || 3;
-      });
+      setRatingValue(existingLog.rating != null ? existingLog.rating : null);
 
       if (existingLog.cutoutPhoto) {
         setPreviewPhoto(existingLog.cutoutPhoto, true);
@@ -2281,40 +2620,23 @@
       } else {
         clearPhotoPreview();
       }
-
-      if (existingLog.tags) {
-        existingLog.tags.forEach(t => selectedTags.add(t));
-      }
     } else {
       editingLogId = null;
       setEntryType(defaultType);
       elements.entryId.value = '';
       elements.dateInput.value = getTodayDateString();
-      setRatingValue(5.0);
 
-      if (elements.placeVibeInput) {
-        elements.placeVibeInput.value = 5;
-        if (elements.placeVibeBadge) elements.placeVibeBadge.textContent = '5/5';
-      }
+      // Unbiased default: Not rated yet! User taps stars if they want to rate.
+      setRatingValue(null);
 
-      elements.extractDoseInput.value = 15;
-      elements.extractWaterInput.value = 250;
-      elements.extractTempInput.value = 93;
+      elements.extractDoseInput.value = '';
+      elements.extractWaterInput.value = '';
+      elements.extractTempInput.value = '';
       elements.extractGrindInput.value = '';
       elements.extractTimeInput.value = '';
       updateLiveRatio();
 
-      elements.ratingTaste.value = 5;
-      elements.tasteValueBadge.textContent = '5.0';
-      elements.ratingAroma.value = 5;
-      elements.aromaValueBadge.textContent = '5.0';
-
       clearPhotoPreview();
-
-      ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
-        elements[`slider${trait}`].value = trait === 'Vibe' ? 5 : 4;
-        elements[`val${trait}`].textContent = trait === 'Vibe' ? 5 : 4;
-      });
 
       elements.favoriteCheckbox.checked = false;
       const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
@@ -2322,14 +2644,10 @@
       favCard.querySelector('.fav-heart-icon').textContent = '🤍';
     }
 
-    elements.presetTagsContainer.querySelectorAll('.preset-tag').forEach(tag => {
-      tag.classList.toggle('active', selectedTags.has(tag.dataset.tag));
-    });
-
     renderSelectedTags();
     openModal(elements.coffeeModal);
 
-    // Avoid auto-focusing inputs on touch mobile so keyboard doesn't jump immediately over the bottom sheet
+    // Avoid auto-focusing inputs on touch mobile so keyboard doesn't jump over the bottom sheet
     if (window.innerWidth > 768) {
       if (defaultType === 'place') elements.placeNameInput.focus();
       else elements.bagNameInput.focus();
@@ -2342,10 +2660,21 @@
   }
 
   function setRatingValue(rating) {
+    const stars = elements.beansRatingSelector.querySelectorAll('.bean-star');
+    if (rating == null || isNaN(rating)) {
+      elements.ratingInput.value = '';
+      elements.ratingValueBadge.textContent = 'Not rated';
+      elements.ratingValueBadge.classList.add('is-unset');
+      if (elements.clearRatingBtn) elements.clearRatingBtn.style.display = 'none';
+      stars.forEach(s => s.classList.remove('active'));
+      return;
+    }
+
     elements.ratingInput.value = rating;
     elements.ratingValueBadge.textContent = `${rating.toFixed(1)} / 5`;
+    elements.ratingValueBadge.classList.remove('is-unset');
+    if (elements.clearRatingBtn) elements.clearRatingBtn.style.display = 'inline';
 
-    const stars = elements.beansRatingSelector.querySelectorAll('.bean-star');
     stars.forEach(s => {
       const val = parseFloat(s.dataset.rating);
       s.classList.toggle('active', val <= rating);
@@ -2371,11 +2700,11 @@
       pill.className = 'selected-tag-item';
       pill.innerHTML = `
         <span>#${escapeHtml(tag)}</span>
-        <span class="tag-remove-x" title="Supprimer">&times;</span>
+        <span class="tag-remove-x" title="Remove" aria-label="Remove tag">&times;</span>
       `;
       pill.querySelector('.tag-remove-x').addEventListener('click', () => {
         selectedTags.delete(tag);
-        const preset = elements.presetTagsContainer.querySelector(`[data-tag="${tag}"]`);
+        const preset = elements.presetTagsContainer.querySelector(`[data-tag="${CSS.escape(tag)}"]`);
         if (preset) preset.classList.remove('active');
         renderSelectedTags();
       });
@@ -2384,7 +2713,7 @@
   }
 
   // ==========================================
-  // FORM SAVE / SUBMISSION (Rock-solid flow)
+  // FORM SAVE / SUBMISSION (Unbiased & Rock-Solid)
   // ==========================================
 
   async function saveLog() {
@@ -2430,7 +2759,20 @@
     }
 
     const priceVal = elements.priceInput.value ? parseFloat(elements.priceInput.value) : null;
-    const ratingVal = parseFloat(elements.ratingInput.value) || 5.0;
+    const ratingVal = elements.ratingInput.value !== '' ? parseFloat(elements.ratingInput.value) : null;
+
+    // Only persist sensory profile if the user actually touched at least one slider
+    let flavorProfile = null;
+    if (type === 'bag') {
+      const fp = {};
+      ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
+        const slider = elements[`slider${trait}`];
+        if (slider && slider.dataset.touched === 'true') {
+          fp[trait.toLowerCase()] = parseInt(slider.value, 10);
+        }
+      });
+      if (Object.keys(fp).length > 0) flavorProfile = fp;
+    }
 
     const logData = {
       id: editingLogId || (type + '-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4)),
@@ -2443,14 +2785,7 @@
       price: priceVal,
       currency: elements.currencyInput.value,
       favorite: elements.favoriteCheckbox.checked,
-      flavorProfile: type === 'bag' ? {
-        acidity: parseInt(elements.sliderAcidity.value, 10),
-        sweetness: parseInt(elements.sliderSweetness.value, 10),
-        body: parseInt(elements.sliderBody.value, 10),
-        vibe: parseInt(elements.sliderVibe.value, 10)
-      } : {
-        vibe: parseInt(elements.placeVibeInput ? elements.placeVibeInput.value : 5, 10)
-      },
+      flavorProfile: flavorProfile,
       tags: Array.from(selectedTags),
       notes: elements.notesInput.value.trim(),
       photo: elements.photoDataUrl.value || getDefaultSVG(type === 'bag'),
@@ -2464,8 +2799,10 @@
     if (type === 'place') {
       logData.mapsUrl = elements.mapsUrlInput.value.trim();
       logData.drinksTasted = elements.placeDrinksInput.value.trim();
-      logData.vibeRating = parseInt(elements.placeVibeInput ? elements.placeVibeInput.value : 5, 10);
-      logData.brewMethod = 'Espresso & Filter';
+      logData.vibeRating = (elements.placeVibeInput && elements.placeVibeInput.dataset.touched === 'true')
+        ? parseInt(elements.placeVibeInput.value, 10)
+        : null;
+      logData.brewMethod = 'Specialty Coffee';
 
       const latFromInput = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
       const lngFromInput = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
@@ -2487,22 +2824,33 @@
       logData.roastDate = elements.bagRoastDateInput.value;
       logData.brewMethod = elements.bagBrewMethodInput.value;
 
-      const dose = parseFloat(elements.extractDoseInput.value) || 0;
-      const water = parseFloat(elements.extractWaterInput.value) || 0;
-      const ratio = (dose > 0 && water > 0) ? `1:${(water / dose).toFixed(1)}` : '';
+      const dose = parseFloat(elements.extractDoseInput.value) || null;
+      const water = parseFloat(elements.extractWaterInput.value) || null;
+      const temp = parseInt(elements.extractTempInput.value, 10) || null;
+      const grind = elements.extractGrindInput.value.trim();
+      const time = elements.extractTimeInput.value.trim();
+      const ratio = (dose && water) ? `1:${(water / dose).toFixed(1)}` : '';
 
-      logData.tasteRating = parseFloat(elements.ratingTaste.value) || ratingVal;
-      logData.aromaRating = parseFloat(elements.ratingAroma.value) || ratingVal;
+      logData.tasteRating = (elements.ratingTaste && elements.ratingTaste.dataset.touched === 'true')
+        ? parseFloat(elements.ratingTaste.value)
+        : null;
+      logData.aromaRating = (elements.ratingAroma && elements.ratingAroma.dataset.touched === 'true')
+        ? parseFloat(elements.ratingAroma.value)
+        : null;
 
-      logData.extraction = {
-        method: elements.bagBrewMethodInput.value,
-        dose: dose,
-        water: water,
-        ratio: ratio,
-        grind: elements.extractGrindInput.value.trim(),
-        temp: parseInt(elements.extractTempInput.value, 10) || 93,
-        time: elements.extractTimeInput.value.trim()
-      };
+      if (dose || water || temp || grind || time) {
+        logData.extraction = {
+          method: elements.bagBrewMethodInput.value,
+          dose,
+          water,
+          ratio,
+          grind,
+          temp,
+          time
+        };
+      } else {
+        logData.extraction = null;
+      }
     }
 
     try {
@@ -2515,6 +2863,7 @@
       closeCoffeeModal();
       switchMainTab(type === 'bag' ? 'bags' : 'places');
       renderAll();
+      updateStorageQuotaUI();
       showToast(type === 'place' ? 'Place logged! ☕✨' : 'Grain logged! 🫘✨');
     } catch (err) {
       console.error('Save error:', err);
@@ -2527,7 +2876,7 @@
     }
   }
 
-  async function toggleFavorite(id) {
+  async function toggleFavorite(id, triggerEl = null) {
     const log = logs.find(l => l.id === id);
     if (!log) return;
 
@@ -2537,9 +2886,22 @@
     if (activeDetailLog && activeDetailLog.id === id) {
       activeDetailLog.favorite = log.favorite;
       elements.detailFavToggleBtn.textContent = log.favorite ? '❤️' : '🤍';
+      elements.detailFavToggleBtn.classList.remove('just-liked');
+      void elements.detailFavToggleBtn.offsetWidth;
+      if (log.favorite) elements.detailFavToggleBtn.classList.add('just-liked');
     }
 
     renderAll();
+
+    // Trigger tactile heart pop on re-rendered card button
+    if (log.favorite) {
+      const updatedCardBtn = document.querySelector(`[data-id="${CSS.escape(id)}"] .card-fav-btn`);
+      if (updatedCardBtn) {
+        updatedCardBtn.classList.add('just-liked');
+        setTimeout(() => updatedCardBtn.classList.remove('just-liked'), 420);
+      }
+    }
+
     showToast(log.favorite ? 'Added to favorites ❤️' : 'Removed from favorites');
   }
 
@@ -2696,7 +3058,7 @@
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, width, height);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    const dataUrl = encodeCanvasPhoto(canvas, 0.82);
     setPreviewPhoto(dataUrl, false);
     stopCamera();
     showToast('Photo captured! 📸');
@@ -2710,13 +3072,21 @@
     }
   }
 
+  function encodeCanvasPhoto(canvas, quality = 0.82) {
+    try {
+      const webp = canvas.toDataURL('image/webp', quality);
+      if (webp && webp.startsWith('data:image/webp')) return webp;
+    } catch (e) { /* fallback to JPEG */ }
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+
   function compressAndProcessImage(file, callback) {
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const maxDim = 1200;
+        const maxDim = 1080;
         let width = img.width;
         let height = img.height;
 
@@ -2735,7 +3105,7 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
 
-        callback(canvas.toDataURL('image/jpeg', 0.88));
+        callback(encodeCanvasPhoto(canvas, 0.82));
       };
       img.src = e.target.result;
     };
@@ -2795,7 +3165,7 @@
   function openCutoutStudio() {
     const src = elements.photoDataUrl.value;
     if (!src) {
-      alert('Veuillez d\'abord ajouter une photo à détourer.');
+      showToast('Add a photo first before cutting out 📷');
       return;
     }
 
@@ -2834,7 +3204,7 @@
   function resetCutoutToOriginal() {
     if (!originalImageData) return;
     cutoutCtx.putImageData(originalImageData, 0, 0);
-    showToast('Image réinitialisée');
+    showToast('Image reset');
   }
 
   function performAutoCutout() {
@@ -2903,7 +3273,7 @@
     }
 
     cutoutCtx.putImageData(imgData, 0, 0);
-    showToast('Auto-détourage effectué ✨');
+    showToast('Auto cutout applied ✨');
   }
 
   function onCanvasPointerDown(e) {
@@ -3102,6 +3472,7 @@
           await window.coffeeDB.bulkAdd(imported);
           logs = await window.coffeeDB.getAll();
           renderAll();
+          updateStorageQuotaUI();
           closeModal(elements.dataModal);
           showToast(`Imported ${imported.length} entries 🎉`);
         } else {
@@ -3116,32 +3487,41 @@
   }
 
   async function reloadDefaultSamples() {
-    if (confirm('Reload default sample places and grains?')) {
-      await window.coffeeDB.bulkAdd(window.SAMPLE_COFFEES);
-      logs = await window.coffeeDB.getAll();
-      renderAll();
-      closeModal(elements.dataModal);
-      showToast('Samples reloaded ☕');
-    }
+    await window.coffeeDB.bulkAdd(window.SAMPLE_COFFEES);
+    logs = await window.coffeeDB.getAll();
+    renderAll();
+    updateStorageQuotaUI();
+    closeModal(elements.dataModal);
+    showToast('Sample cafés loaded ☕✨');
   }
 
   async function clearAllData() {
-    if (confirm('Delete all entries? This cannot be undone.')) {
-      await window.coffeeDB.clearAll();
-      logs = [];
-      renderAll();
-      closeModal(elements.dataModal);
-      showToast('All data cleared');
-    }
+    await window.coffeeDB.clearAll();
+    logs = [];
+    renderAll();
+    updateStorageQuotaUI();
+    closeModal(elements.dataModal);
+    showToast('All data cleared');
   }
 
   // ==========================================
-  // HELPERS (Rock-Solid Stacked Modal Scroll Lock)
+  // HELPERS (Smooth Animated Drawers & Scroll Lock)
   // ==========================================
+
+  const modalCloseTimers = new WeakMap();
 
   function openModal(modalEl) {
     if (!modalEl) return;
+    const pending = modalCloseTimers.get(modalEl);
+    if (pending) {
+      clearTimeout(pending);
+      modalCloseTimers.delete(modalEl);
+    }
+
+    modalEl.classList.remove('is-closing');
     modalEl.style.display = 'flex';
+    // Force reflow so open animation triggers cleanly every time
+    void modalEl.offsetWidth;
     modalEl.classList.add('is-open');
 
     // Reset internal scroll area cleanly so sheets always open at the top
@@ -3153,15 +3533,25 @@
   }
 
   function closeModal(modalEl) {
-    if (!modalEl) return;
-    modalEl.style.display = 'none';
+    if (!modalEl || modalEl.style.display === 'none') return;
+    const pending = modalCloseTimers.get(modalEl);
+    if (pending) clearTimeout(pending);
+
     modalEl.classList.remove('is-open');
+    modalEl.classList.add('is-closing');
 
     // Only unlock page scroll when NO modals/drawers remain open
     if (document.querySelectorAll('.modal-overlay.is-open').length === 0) {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     }
+
+    const timer = setTimeout(() => {
+      modalEl.style.display = 'none';
+      modalEl.classList.remove('is-closing');
+      modalCloseTimers.delete(modalEl);
+    }, 210);
+    modalCloseTimers.set(modalEl, timer);
   }
 
   function showToast(message) {

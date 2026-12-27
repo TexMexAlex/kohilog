@@ -33,8 +33,8 @@
     <header class="site-header">
       <div class="header-inner container">
         <div class="brand">
-          <div class="brand-mascot-kawaii" id="mascotBtn" title="Say hi to Moka!">
-            <svg class="kawaii-cup-svg" viewBox="0 0 64 64" width="42" height="42">
+          <button type="button" class="brand-mascot-kawaii" id="mascotBtn" title="Say hi to Moka!" aria-label="Say hi to Moka the coffee cup">
+            <svg class="kawaii-cup-svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
               <g class="steam-group">
                 <path d="M 28,14 Q 25,7 28,2" stroke="#E07A5F" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8" class="steam-path s1"/>
                 <path d="M 36,15 Q 39,8 35,3" stroke="#E07A5F" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8" class="steam-path s2"/>
@@ -56,22 +56,24 @@
               <ellipse cx="47" cy="38" rx="3.2" ry="2" fill="#FFAAA6" opacity="0.85"/>
               <path d="M 29,38 Q 32,42 35,38" fill="none" stroke="#2D211A" stroke-width="2" stroke-linecap="round"/>
             </svg>
-          </div>
+          </button>
           <div class="brand-text">
             <h1 class="brand-title">KohiLog <span class="badge-cute">コーヒー</span></h1>
           </div>
         </div>
 
         <div class="header-actions">
-          <button id="installPwaBtn" class="btn btn-secondary btn-pill btn-install-pwa" style="display: none;" title="Install app">
-            <span>📲</span>
-            <span class="btn-text">Install</span>
+          <button type="button" id="installPwaBtn" class="btn btn-secondary btn-pill btn-header-pill btn-install-pwa" style="display: none;" title="Install KohiLog app" aria-label="Install KohiLog app">
+            <span aria-hidden="true">📲</span>
+            <span class="header-btn-label">Install</span>
           </button>
-          <button id="openStatsBtn" class="btn btn-secondary btn-icon-only" title="Stats" aria-label="Stats">
-            📊
+          <button type="button" id="openStatsBtn" class="btn btn-secondary btn-pill btn-header-pill" title="Coffee Stats" aria-label="Open Coffee Stats">
+            <span aria-hidden="true">📊</span>
+            <span class="header-btn-label">Stats</span>
           </button>
-          <button id="openDataModalBtn" class="btn btn-secondary btn-icon-only" title="Backup & Data" aria-label="Backup & Data">
-            💾
+          <button type="button" id="openDataModalBtn" class="btn btn-secondary btn-pill btn-header-pill" title="Backup & Data" aria-label="Open Backup and Data">
+            <span aria-hidden="true">💾</span>
+            <span class="header-btn-label">Backup</span>
           </button>
         </div>
       </div>
@@ -79,67 +81,67 @@
 
     <!-- Main Content -->
     <main class="container main-content">
-      <!-- Primary Segmented Switch: Places | Grains -->
+      <!-- Storage Quota Warning Banner (only shown if > 80% full) -->
+      <div id="storageAlertBanner" class="storage-alert-banner" style="display: none;" role="alert">
+        <span>⚠️ Local storage is getting full (<strong id="storageAlertPct">85%</strong>). Export a JSON backup in Backup & Data.</span>
+        <button type="button" id="openBackupFromAlertBtn" class="btn btn-secondary btn-xs">Backup</button>
+      </div>
+
+      <!-- Row 1: Primary Collection Switch (Places | Grains) + Secondary View Mode Toggle -->
       <section class="primary-switch-row">
-        <div class="segmented-control" role="tablist" aria-label="Collection view">
-          <button class="seg-tab active" data-tab="places" role="tab" aria-selected="true">
-            <span>☕</span>
+        <div class="segmented-control" role="tablist" aria-label="Collection">
+          <button type="button" class="seg-tab active" data-tab="places" role="tab" aria-selected="true">
+            <span aria-hidden="true">☕</span>
             <span>Places</span>
             <span class="count-pill" id="totalPlacesBadge">0</span>
           </button>
-          <button class="seg-tab" data-tab="bags" role="tab" aria-selected="false">
-            <span>🫘</span>
+          <button type="button" class="seg-tab" data-tab="bags" role="tab" aria-selected="false">
+            <span aria-hidden="true">🫘</span>
             <span>Grains</span>
             <span class="count-pill" id="totalBagsBadge">0</span>
           </button>
         </div>
 
-        <!-- Contextual Sub-Mode Switch (Cards/Map or Cards/Top) -->
-        <div class="sub-mode-switcher" id="placesModeSwitcher">
-          <button type="button" class="mode-btn active" id="btnPlacesModeCards">🗂️ Cards</button>
-          <button type="button" class="mode-btn" id="btnPlacesModeMap">🗺️ Map</button>
-        </div>
+        <!-- Secondary View Mode Toggle (clearly separated from Filters) -->
+        <button type="button" class="view-mode-toggle" id="placesViewToggleBtn" title="Switch between Cards and Map view" aria-label="Switch to Map view">
+          <span class="view-toggle-icon" aria-hidden="true">🗺️</span>
+          <span class="view-toggle-text">Map</span>
+        </button>
 
-        <div class="sub-mode-switcher" id="bagsModeSwitcher" style="display: none;">
-          <button type="button" class="mode-btn active" id="btnModeGallery">🗂️ Cards</button>
-          <button type="button" class="mode-btn" id="btnModeRanking">🏆 Top</button>
-        </div>
+        <button type="button" class="view-mode-toggle" id="bagsViewToggleBtn" style="display: none;" title="Switch between Cards and Ranking view" aria-label="Switch to Ranking view">
+          <span class="view-toggle-icon" aria-hidden="true">🏆</span>
+          <span class="view-toggle-text">Rank</span>
+        </button>
       </section>
 
-      <!-- Quiet Search & Filter Bar -->
+      <!-- Row 2: Search + Sort (cleanly separated from View Mode) -->
       <section class="filter-toolbar" id="filterToolbar">
         <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" placeholder="Search places, city, tags..." autocomplete="off">
-          <button id="clearSearchBtn" class="clear-search-btn" title="Clear" style="display: none;">&times;</button>
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search places, neighborhood, tags..." autocomplete="off" aria-label="Search entries">
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search" aria-label="Clear search" style="display: none;">&times;</button>
         </div>
 
-        <div class="toolbar-controls">
-          <select id="sortSelect" class="custom-select" aria-label="Sort">
-            <option value="rating-desc">★ Top rated</option>
-            <option value="date-desc">🕒 Newest</option>
-            <option value="name-asc">🔤 A–Z</option>
-          </select>
-
-          <button id="favFilterBtn" class="btn-filter" title="Favorites only" aria-label="Favorites only">
-            <span class="heart-icon">🤍</span>
-          </button>
-        </div>
+        <select id="sortSelect" class="custom-select" aria-label="Sort entries">
+          <option value="rating-desc">★ Top rated</option>
+          <option value="date-desc">🕒 Newest</option>
+          <option value="name-asc">🔤 A–Z</option>
+        </select>
       </section>
 
-      <!-- Minimal Context Filter Chips -->
+      <!-- Row 3: Context-Aware Filter Chips (includes Loved ❤️ — no redundant isolated heart!) -->
       <div class="chips-scroll-wrap" id="chipsScrollWrap">
-        <div class="brew-filter-chips" id="contextFilterChips"></div>
+        <div class="brew-filter-chips" id="contextFilterChips" role="group" aria-label="Filters"></div>
       </div>
 
       <!-- VIEW 1: PLACES (CARDS & INTERACTIVE MAP) -->
       <section id="view-places" class="view-section active">
         <div id="placesGrid" class="places-grid"></div>
 
-        <!-- Interactive OpenStreetMap (No API Key Required) -->
+        <!-- Interactive OpenStreetMap (100% Free — No API Key Required) -->
         <div id="placesMapView" class="places-map-container" style="display: none;">
           <div class="map-controls-toolbar">
-            <div class="map-filter-group">
+            <div class="map-filter-group" role="group" aria-label="Map filter">
               <button type="button" class="btn-map-pill active" id="btnMapFilterAll">
                 All (<span id="mapCountAll">0</span>)
               </button>
@@ -147,59 +149,50 @@
                 ❤️ Loved (<span id="mapCountFav">0</span>)
               </button>
             </div>
-            <button type="button" class="btn-map-pill btn-map-recenter" id="btnMapRecenter" title="Recenter map">
-              📍 Fit all
+            <button type="button" class="btn-map-pill btn-map-recenter" id="btnMapRecenter" title="Fit all pins" aria-label="Fit all pins on map">
+              📍 Fit
             </button>
           </div>
           <div id="placesMapLeaflet" class="leaflet-map-element"></div>
         </div>
       </section>
 
-      <!-- VIEW 2: GRAINS (CARDS & TOP RANKING) -->
+      <!-- VIEW 2: GRAINS (CARDS & RANKING) -->
       <section id="view-bags" class="view-section">
         <div id="bagsGrid" class="bags-collection-grid"></div>
         <div id="bagsRankingLeaderboard" class="ranking-leaderboard" style="display: none;"></div>
       </section>
     </main>
 
-    <!-- Quiet Footer -->
-    <footer class="site-footer container">
-      <div class="footer-links">
-        <button id="footerResetBtn" class="footer-btn">Reset samples</button>
-        <span class="bullet">·</span>
-        <button id="footerBackupBtn" class="footer-btn">Backup JSON</button>
-      </div>
-    </footer>
-
-    <!-- Floating Action Button (+) -->
-    <button id="openNewEntryBtn" class="fab-add-btn" title="Log Place or Grain" aria-label="Log Place or Grain">
-      <span class="fab-plus">+</span>
+    <!-- Floating Action Button (+) — Bottom Right -->
+    <button type="button" id="openNewEntryBtn" class="fab-add-btn" title="Log Place or Grain" aria-label="Log a new Place or Grain">
+      <span class="fab-plus" aria-hidden="true">+</span>
     </button>
   </div>
 
   <!-- ==================== DRAWERS & SHEETS ==================== -->
 
-  <!-- 1. LOG PLACE / LOG GRAIN (Bottom Sheet on Mobile, Right Panel on Web) -->
-  <div id="coffeeModal" class="modal-overlay drawer-overlay" style="display: none;">
+  <!-- 1. LOG PLACE / LOG GRAIN (Bottom Sheet on Mobile, Right Side Panel on Web) -->
+  <div id="coffeeModal" class="modal-overlay drawer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="coffeeModalTitle">
     <div class="modal-card drawer-card">
       <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
 
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-emoji" id="modalEmojiIcon">☕</span>
+          <span class="modal-emoji" id="modalEmojiIcon" aria-hidden="true">☕</span>
           <h2 class="modal-title" id="coffeeModalTitle">Log Place</h2>
         </div>
-        <button class="modal-close-btn" id="closeCoffeeModalBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeCoffeeModalBtn" aria-label="Close">✕</button>
       </div>
 
       <!-- Segmented Switch: Log Place | Log Grain -->
-      <div class="log-type-switcher">
-        <button type="button" class="type-switch-btn active" data-type="place" id="switchTypePlace">
-          <span>☕</span>
+      <div class="log-type-switcher" role="tablist" aria-label="Entry type">
+        <button type="button" class="type-switch-btn active" data-type="place" id="switchTypePlace" role="tab" aria-selected="true">
+          <span aria-hidden="true">☕</span>
           <span>Log Place</span>
         </button>
-        <button type="button" class="type-switch-btn" data-type="bag" id="switchTypeBag">
-          <span>🫘</span>
+        <button type="button" class="type-switch-btn" data-type="bag" id="switchTypeBag" role="tab" aria-selected="false">
+          <span aria-hidden="true">🫘</span>
           <span>Log Grain</span>
         </button>
       </div>
@@ -209,21 +202,21 @@
         <input type="hidden" id="entryId">
 
         <div class="form-scroll-body">
-          <!-- ========== SECTION A: LOG PLACE ========== -->
+          <!-- ========== MINIMAL CORE: PLACE ========== -->
           <div id="fieldsSectionPlace" class="fields-section">
             <input type="hidden" id="placeLatInput">
             <input type="hidden" id="placeLngInput">
 
-            <!-- Smart Place Search -->
+            <!-- Unified Smart Place Input (Name Search OR Paste Google Maps Link) -->
             <div class="form-group maps-input-group place-autocomplete-group">
               <div class="maps-header-row">
-                <label for="placeNameInput" class="form-label">Place name *</label>
+                <label for="placeNameInput" class="form-label">Place name or Maps link *</label>
                 <span class="label-badge badge-magic">Auto-fill ✨</span>
               </div>
               <div class="place-name-input-row">
-                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Type a café name (e.g. Ten Belles, Kitsuné)...">
-                <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search and auto-fill">
-                  ✨ Fill
+                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Search café name or paste Google Maps link...">
+                <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search place and auto-fill address & map">
+                  ✨ Find
                 </button>
               </div>
               <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
@@ -235,26 +228,11 @@
 
             <div class="form-group">
               <label for="placeLocationInput" class="form-label">Address / Neighborhood</label>
-              <input type="text" id="placeLocationInput" class="form-input" placeholder="e.g. 10 Rue de la Grange aux Belles, Paris">
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="placeDrinksInput" class="form-label">What did you order?</label>
-                <input type="text" id="placeDrinksInput" class="form-input" placeholder="e.g. Oat flat white, V60">
-              </div>
-
-              <div class="form-group">
-                <div class="rating-label-row">
-                  <label class="form-label">🪴 Vibe</label>
-                  <span class="rating-micro-val" id="placeVibeBadge">5/5</span>
-                </div>
-                <input type="range" id="placeVibeInput" min="1" max="5" value="5" class="cute-range">
-              </div>
+              <input type="text" id="placeLocationInput" class="form-input" placeholder="Auto-filled or type address...">
             </div>
           </div>
 
-          <!-- ========== SECTION B: LOG GRAIN ========== -->
+          <!-- ========== MINIMAL CORE: GRAIN ========== -->
           <div id="fieldsSectionBag" class="fields-section" style="display: none;">
             <div class="form-grid-2">
               <div class="form-group">
@@ -267,104 +245,48 @@
                 <input type="text" id="bagRoasterInput" class="form-input" placeholder="e.g. Kawa, Dak, Nomad">
               </div>
             </div>
-
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="bagOriginInput" class="form-label">Origin</label>
-                <input type="text" id="bagOriginInput" class="form-input" placeholder="e.g. Ethiopia, Yirgacheffe">
-              </div>
-
-              <div class="form-group">
-                <label for="bagProcessInput" class="form-label">Process</label>
-                <select id="bagProcessInput" class="form-input">
-                  <option value="Washed">Washed</option>
-                  <option value="Natural">Natural</option>
-                  <option value="Anaerobic Natural" selected>Anaerobic Natural</option>
-                  <option value="Honey">Honey</option>
-                  <option value="Thermal Shock">Thermal Shock</option>
-                  <option value="Co-fermented">Co-fermented</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Extraction Recipe -->
-            <details class="collapsible-card" open>
-              <summary class="collapsible-summary">
-                <span>⚙️ Extraction recipe</span>
-                <span class="ratio-badge" id="extractionRatioBadge">1:16.7</span>
-              </summary>
-              <div class="collapsible-body">
-                <div class="form-grid-3">
-                  <div class="form-group">
-                    <label for="bagBrewMethodInput" class="form-label">Method</label>
-                    <select id="bagBrewMethodInput" class="form-input">
-                      <option value="V60 / Pour Over" selected>V60 / Pour Over</option>
-                      <option value="Espresso">Espresso</option>
-                      <option value="Aeropress">Aeropress</option>
-                      <option value="Chemex">Chemex</option>
-                      <option value="French Press">French Press</option>
-                      <option value="Cold Brew">Cold Brew</option>
-                      <option value="Moka Pot">Moka Pot</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="extractDoseInput" class="form-label">Dose (g)</label>
-                    <input type="number" step="0.1" id="extractDoseInput" class="form-input" value="15">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="extractWaterInput" class="form-label">Water (g)</label>
-                    <input type="number" step="1" id="extractWaterInput" class="form-input" value="250">
-                  </div>
-                </div>
-
-                <div class="form-grid-3">
-                  <div class="form-group">
-                    <label for="extractGrindInput" class="form-label">Grind</label>
-                    <input type="text" id="extractGrindInput" class="form-input" placeholder="e.g. 22 clicks">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="extractTempInput" class="form-label">Temp (°C)</label>
-                    <input type="number" id="extractTempInput" class="form-input" value="93">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="extractTimeInput" class="form-label">Time</label>
-                    <input type="text" id="extractTimeInput" class="form-input" placeholder="e.g. 2m45s">
-                  </div>
-                </div>
-
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="bagVarietyInput" class="form-label">Variety</label>
-                    <input type="text" id="bagVarietyInput" class="form-input" placeholder="e.g. Geisha, Heirloom">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="bagRoastDateInput" class="form-label">Roast date</label>
-                    <input type="date" id="bagRoastDateInput" class="form-input">
-                  </div>
-                </div>
-              </div>
-            </details>
           </div>
 
-          <!-- ========== PHOTO PICKER ========== -->
+          <!-- ========== MINIMAL CORE: RATING & LOVED (Unbiased — Unset by Default!) ========== -->
+          <div class="rating-row-compact">
+            <div class="form-group rating-form-group">
+              <div class="rating-label-row">
+                <label class="form-label" id="ratingLabelText">Overall rating</label>
+                <div class="rating-badge-actions">
+                  <span class="rating-number-badge is-unset" id="ratingValueBadge">Not rated</span>
+                  <button type="button" id="clearRatingBtn" class="btn-link-micro" style="display: none;" aria-label="Clear rating">Reset</button>
+                </div>
+              </div>
+              <div class="beans-rating-selector" id="beansRatingSelector" role="radiogroup" aria-label="Star rating">
+                <button type="button" class="bean-star" data-rating="1" aria-label="1 star">★</button>
+                <button type="button" class="bean-star" data-rating="2" aria-label="2 stars">★</button>
+                <button type="button" class="bean-star" data-rating="3" aria-label="3 stars">★</button>
+                <button type="button" class="bean-star" data-rating="4" aria-label="4 stars">★</button>
+                <button type="button" class="bean-star" data-rating="5" aria-label="5 stars">★</button>
+              </div>
+              <input type="hidden" id="ratingInput" value="">
+            </div>
+
+            <label class="favorite-toggle-card">
+              <input type="checkbox" id="favoriteCheckbox" class="sr-only">
+              <span class="fav-heart-icon" aria-hidden="true">🤍</span>
+              <span class="fav-toggle-text">Loved / Favorite</span>
+            </label>
+          </div>
+
+          <!-- ========== MINIMAL CORE: PHOTO ========== -->
           <div class="form-section photo-picker-section">
             <div class="photo-header-row">
               <label class="form-label" id="photoSectionLabel">Photo</label>
-              <span class="label-badge" id="photoBadgeTag">📸 Snap or Map</span>
+              <span class="label-badge" id="photoBadgeTag">Optional</span>
             </div>
 
             <div class="photo-preview-box" id="photoPreviewContainer">
               <img id="photoPreviewImg" src="" alt="Photo preview" style="display: none;">
               <div class="photo-placeholder" id="photoPlaceholder">
-                <span class="placeholder-icon" id="photoPlaceholderIcon">📸</span>
+                <span class="placeholder-icon" id="photoPlaceholderIcon" aria-hidden="true">📸</span>
                 <p class="placeholder-title" id="photoPlaceholderTitle">Snap a photo or use a map card</p>
-                <p class="placeholder-sub" id="photoPlaceholderSub">Optional — cute placeholder used if empty</p>
+                <p class="placeholder-sub" id="photoPlaceholderSub">Cute placeholder used if left empty</p>
               </div>
               <div id="cutoutActiveBadge" class="cutout-active-badge" style="display: none;">
                 ✨ Sticker cutout
@@ -373,125 +295,206 @@
 
             <div class="photo-actions-row">
               <button type="button" id="startCameraBtn" class="btn btn-secondary btn-sm">
-                <span>📷</span> Camera
+                <span aria-hidden="true">📷</span> Camera
               </button>
               <label class="btn btn-secondary btn-sm upload-file-btn">
-                <span>📁</span> Gallery
+                <span aria-hidden="true">📁</span> Gallery
                 <input type="file" id="filePhotoInput" accept="image/*" style="display: none;">
               </label>
               <button type="button" id="btnMapsPhoto" class="btn btn-secondary btn-sm">
-                <span>🗺️</span> Map Card
+                <span aria-hidden="true">🗺️</span> Map Card
               </button>
               <button type="button" id="openCutoutStudioBtn" class="btn btn-primary btn-sm btn-cutout" style="display: none;">
-                <span>✂️</span> Cutout
+                <span aria-hidden="true">✂️</span> Cutout
               </button>
               <button type="button" id="doodlePhotoBtn" class="btn btn-secondary btn-sm">
-                <span>🎨</span> Doodle
+                <span aria-hidden="true">🎨</span> Doodle
               </button>
               <button type="button" id="removePhotoBtn" class="btn btn-outline-danger btn-sm" style="display: none;">
-                <span>🗑️</span> Remove
+                <span aria-hidden="true">🗑️</span> Remove
               </button>
             </div>
             <input type="hidden" id="photoDataUrl">
             <input type="hidden" id="isCutoutInput" value="false">
           </div>
 
-          <!-- ========== RATING & FAVORITE ========== -->
-          <div class="rating-box-container">
-            <div class="form-group rating-form-group">
-              <div class="rating-label-row">
-                <label class="form-label" id="ratingLabelText">Rating *</label>
-                <span class="rating-number-badge" id="ratingValueBadge">5.0 / 5</span>
+          <!-- ========== PROGRESSIVE DISCLOSURE: PLACE EXTRAS ========== -->
+          <details class="collapsible-card" id="placeDetailsToggle">
+            <summary class="collapsible-summary">
+              <span>☕ Order, vibe & notes</span>
+              <span class="summary-hint">Optional ▾</span>
+            </summary>
+            <div class="collapsible-body">
+              <div class="form-group">
+                <label for="placeDrinksInput" class="form-label">What did you order?</label>
+                <input type="text" id="placeDrinksInput" class="form-input" placeholder="e.g. Oat flat white, V60, cookie">
               </div>
-              <div class="beans-rating-selector" id="beansRatingSelector">
-                <button type="button" class="bean-star active" data-rating="1">★</button>
-                <button type="button" class="bean-star active" data-rating="2">★</button>
-                <button type="button" class="bean-star active" data-rating="3">★</button>
-                <button type="button" class="bean-star active" data-rating="4">★</button>
-                <button type="button" class="bean-star active" data-rating="5">★</button>
-              </div>
-              <input type="hidden" id="ratingInput" value="5.0">
-            </div>
 
-            <!-- Taste & Aroma (Grains only) -->
-            <div id="sensoryScoresRow" class="form-grid-2" style="display: none;">
-              <div class="form-group micro-score-box">
+              <div class="form-group">
                 <div class="rating-label-row">
-                  <label class="form-label">👅 Taste</label>
-                  <span class="rating-micro-val" id="tasteValueBadge">5.0</span>
+                  <label for="placeVibeInput" class="form-label">🪴 Vibe</label>
+                  <span class="rating-micro-val is-unset" id="placeVibeBadge">Not set</span>
                 </div>
-                <input type="range" id="ratingTaste" min="1" max="5" step="0.5" value="5" class="cute-range">
-              </div>
-
-              <div class="form-group micro-score-box">
-                <div class="rating-label-row">
-                  <label class="form-label">👃 Aroma</label>
-                  <span class="rating-micro-val" id="aromaValueBadge">5.0</span>
-                </div>
-                <input type="range" id="ratingAroma" min="1" max="5" step="0.5" value="5" class="cute-range">
+                <input type="range" id="placeVibeInput" min="1" max="5" value="3" data-touched="false" class="cute-range">
               </div>
             </div>
-          </div>
+          </details>
 
-          <!-- Sensory Profile (Grains only) -->
-          <div class="form-group flavor-sliders-box" id="flavorSlidersBox" style="display: none;">
-            <label class="form-label">Sensory profile</label>
-            <div class="slider-row">
-              <span class="slider-label">🍋 Acidity</span>
-              <input type="range" id="sliderAcidity" min="1" max="5" value="3" class="cute-range">
-              <span class="slider-val" id="valAcidity">3</span>
-            </div>
-            <div class="slider-row">
-              <span class="slider-label">🍯 Sweetness</span>
-              <input type="range" id="sliderSweetness" min="1" max="5" value="4" class="cute-range">
-              <span class="slider-val" id="valSweetness">4</span>
-            </div>
-            <div class="slider-row">
-              <span class="slider-label">🥛 Body</span>
-              <input type="range" id="sliderBody" min="1" max="5" value="4" class="cute-range">
-              <span class="slider-val" id="valBody">4</span>
-            </div>
-            <div class="slider-row" id="rowVibeSlider">
-              <span class="slider-label" id="labelVibeSlider">✨ Finish</span>
-              <input type="range" id="sliderVibe" min="1" max="5" value="5" class="cute-range">
-              <span class="slider-val" id="valVibe">5</span>
-            </div>
-          </div>
+          <!-- ========== PROGRESSIVE DISCLOSURE: GRAIN EXTRACTION ========== -->
+          <details class="collapsible-card" id="grainExtractionToggle" style="display: none;">
+            <summary class="collapsible-summary">
+              <span>⚙️ Origin & extraction recipe</span>
+              <span class="ratio-badge" id="extractionRatioBadge">1:16.7</span>
+            </summary>
+            <div class="collapsible-body">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bagOriginInput" class="form-label">Origin</label>
+                  <input type="text" id="bagOriginInput" class="form-input" placeholder="e.g. Ethiopia, Yirgacheffe">
+                </div>
 
-          <!-- Notes -->
-          <div class="form-group">
-            <label for="notesInput" class="form-label">Notes</label>
-            <textarea id="notesInput" class="form-textarea" rows="2" placeholder="Cup impression, vibe, barista, pastries..."></textarea>
-          </div>
+                <div class="form-group">
+                  <label for="bagProcessInput" class="form-label">Process</label>
+                  <select id="bagProcessInput" class="form-input">
+                    <option value="">Not set</option>
+                    <option value="Washed">Washed</option>
+                    <option value="Natural">Natural</option>
+                    <option value="Anaerobic Natural">Anaerobic Natural</option>
+                    <option value="Honey">Honey</option>
+                    <option value="Thermal Shock">Thermal Shock</option>
+                    <option value="Co-fermented">Co-fermented</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
 
-          <!-- Favorite Toggle -->
-          <label class="favorite-toggle-card">
-            <input type="checkbox" id="favoriteCheckbox" class="sr-only">
-            <span class="fav-heart-icon">🤍</span>
-            <span class="fav-toggle-text">Loved / Favorite</span>
-          </label>
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="bagBrewMethodInput" class="form-label">Method</label>
+                  <select id="bagBrewMethodInput" class="form-input">
+                    <option value="V60 / Pour Over" selected>V60 / Pour Over</option>
+                    <option value="Espresso">Espresso</option>
+                    <option value="Aeropress">Aeropress</option>
+                    <option value="Chemex">Chemex</option>
+                    <option value="French Press">French Press</option>
+                    <option value="Cold Brew">Cold Brew</option>
+                    <option value="Moka Pot">Moka Pot</option>
+                  </select>
+                </div>
 
-          <!-- Optional Extra Details (Keeps form clean & fast!) -->
+                <div class="form-group">
+                  <label for="extractDoseInput" class="form-label">Dose (g)</label>
+                  <input type="number" step="0.1" id="extractDoseInput" class="form-input" placeholder="15">
+                </div>
+
+                <div class="form-group">
+                  <label for="extractWaterInput" class="form-label">Water (g)</label>
+                  <input type="number" step="1" id="extractWaterInput" class="form-input" placeholder="250">
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="extractGrindInput" class="form-label">Grind</label>
+                  <input type="text" id="extractGrindInput" class="form-input" placeholder="22 clicks">
+                </div>
+
+                <div class="form-group">
+                  <label for="extractTempInput" class="form-label">Temp (°C)</label>
+                  <input type="number" id="extractTempInput" class="form-input" placeholder="93">
+                </div>
+
+                <div class="form-group">
+                  <label for="extractTimeInput" class="form-label">Time</label>
+                  <input type="text" id="extractTimeInput" class="form-input" placeholder="2m45s">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bagVarietyInput" class="form-label">Variety</label>
+                  <input type="text" id="bagVarietyInput" class="form-input" placeholder="Geisha, Heirloom">
+                </div>
+
+                <div class="form-group">
+                  <label for="bagRoastDateInput" class="form-label">Roast date</label>
+                  <input type="date" id="bagRoastDateInput" class="form-input">
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- ========== PROGRESSIVE DISCLOSURE: GRAIN SENSORY & SUB-SCORES ========== -->
+          <details class="collapsible-card" id="grainSensoryToggle" style="display: none;">
+            <summary class="collapsible-summary">
+              <span>👅 Taste, aroma & sensory profile</span>
+              <span class="summary-hint">Optional ▾</span>
+            </summary>
+            <div class="collapsible-body">
+              <p class="sensory-helper-note">
+                Independent detail scores.
+                <button type="button" id="applyAvgScoreBtn" class="btn-link-micro" style="display: none;">Use average as Overall Rating</button>
+              </p>
+
+              <div id="sensoryScoresRow" class="form-grid-2">
+                <div class="form-group micro-score-box">
+                  <div class="rating-label-row">
+                    <label for="ratingTaste" class="form-label">👅 Taste</label>
+                    <span class="rating-micro-val is-unset" id="tasteValueBadge">—</span>
+                  </div>
+                  <input type="range" id="ratingTaste" min="1" max="5" step="0.5" value="3" data-touched="false" class="cute-range">
+                </div>
+
+                <div class="form-group micro-score-box">
+                  <div class="rating-label-row">
+                    <label for="ratingAroma" class="form-label">👃 Aroma</label>
+                    <span class="rating-micro-val is-unset" id="aromaValueBadge">—</span>
+                  </div>
+                  <input type="range" id="ratingAroma" min="1" max="5" step="0.5" value="3" data-touched="false" class="cute-range">
+                </div>
+              </div>
+
+              <div class="flavor-sliders-box" id="flavorSlidersBox">
+                <div class="slider-row">
+                  <span class="slider-label">🍋 Acidity</span>
+                  <input type="range" id="sliderAcidity" min="1" max="5" value="3" data-touched="false" class="cute-range">
+                  <span class="slider-val is-unset" id="valAcidity">—</span>
+                </div>
+                <div class="slider-row">
+                  <span class="slider-label">🍯 Sweetness</span>
+                  <input type="range" id="sliderSweetness" min="1" max="5" value="3" data-touched="false" class="cute-range">
+                  <span class="slider-val is-unset" id="valSweetness">—</span>
+                </div>
+                <div class="slider-row">
+                  <span class="slider-label">🥛 Body</span>
+                  <input type="range" id="sliderBody" min="1" max="5" value="3" data-touched="false" class="cute-range">
+                  <span class="slider-val is-unset" id="valBody">—</span>
+                </div>
+                <div class="slider-row" id="rowVibeSlider">
+                  <span class="slider-label" id="labelVibeSlider">✨ Finish</span>
+                  <input type="range" id="sliderVibe" min="1" max="5" value="3" data-touched="false" class="cute-range">
+                  <span class="slider-val is-unset" id="valVibe">—</span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- ========== PROGRESSIVE DISCLOSURE: NOTES, CONTEXT TAGS, PRICE, DATE & MAPS ========== -->
           <details class="collapsible-card" id="extraDetailsToggle">
             <summary class="collapsible-summary">
-              <span>✨ Tags, price, date & Maps link</span>
+              <span>🏷️ Notes, tags, price & date</span>
               <span id="mapsLinkedPill" class="maps-linked-pill" style="display: none;">✓ Map linked</span>
             </summary>
             <div class="collapsible-body">
-              <!-- Tags -->
               <div class="form-group">
-                <label class="form-label">Tags</label>
-                <div class="preset-tags" id="presetTagsContainer">
-                  <span class="preset-tag" data-tag="Terrace">☀️ Terrace</span>
-                  <span class="preset-tag" data-tag="Cozy">🛋️ Cozy</span>
-                  <span class="preset-tag" data-tag="Roaster">🏷️ Roaster</span>
-                  <span class="preset-tag" data-tag="Specialty">☕ Specialty</span>
-                  <span class="preset-tag" data-tag="Floral">🌸 Floral</span>
-                  <span class="preset-tag" data-tag="Fruity">🍓 Fruity</span>
-                  <span class="preset-tag" data-tag="Citrus">🍋 Citrus</span>
-                  <span class="preset-tag" data-tag="Chocolate">🍫 Chocolate</span>
-                  <span class="preset-tag" data-tag="Caramel">🍯 Caramel</span>
-                </div>
+                <label for="notesInput" class="form-label">Notes</label>
+                <textarea id="notesInput" class="form-textarea" rows="2" placeholder="Cup impression, vibe, barista, pastries..."></textarea>
+              </div>
+
+              <!-- Context-aware preset tags (rendered dynamically for Place vs Grain) -->
+              <div class="form-group">
+                <label class="form-label" id="tagsGroupLabel">Place tags</label>
+                <div class="preset-tags" id="presetTagsContainer"></div>
                 <div class="tags-input-row">
                   <input type="text" id="customTagInput" class="form-input" placeholder="Custom tag (Enter)...">
                   <button type="button" id="addCustomTagBtn" class="btn btn-secondary btn-sm">Add</button>
@@ -499,7 +502,6 @@
                 <div class="selected-tags-list" id="selectedTagsList"></div>
               </div>
 
-              <!-- Date & Price -->
               <div class="form-grid-2">
                 <div class="form-group">
                   <label for="dateInput" class="form-label">Date</label>
@@ -509,46 +511,40 @@
                 <div class="form-group">
                   <label for="priceInput" class="form-label">Price</label>
                   <div class="price-input-wrapper">
-                    <select id="currencyInput" class="currency-select">
+                    <select id="currencyInput" class="currency-select" aria-label="Currency">
                       <option value="€">€</option>
+                      <option value="CHF">CHF</option>
                       <option value="$">$</option>
                       <option value="£">£</option>
                       <option value="¥">¥</option>
-                      <option value="CHF">CHF</option>
                     </select>
                     <input type="number" step="0.01" min="0" id="priceInput" class="form-input" placeholder="5.50">
                   </div>
                 </div>
               </div>
 
-              <!-- Optional Google Maps Link -->
               <div class="form-group" id="mapsLinkFieldWrap">
                 <div class="maps-header-row">
                   <label for="mapsUrlInput" class="form-label">Google Maps link</label>
                   <button type="button" id="searchMapsBtn" class="btn btn-secondary btn-xs">Open Maps ↗</button>
                 </div>
-                <div class="maps-input-wrapper">
-                  <input type="url" id="mapsUrlInput" class="form-input" placeholder="Paste Google Maps link (optional)...">
-                  <button type="button" id="extractMapsBtn" class="btn btn-secondary btn-sm btn-extract">⚡ Parse</button>
-                </div>
+                <input type="url" id="mapsUrlInput" class="form-input" placeholder="Auto-filled from search, or paste Google Maps URL">
               </div>
             </div>
           </details>
         </div>
 
-        <!-- Fixed Footer (Never scrolls away, zero jitter) -->
+        <!-- Sticky Fixed Footer (Never scrolls away!) -->
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="cancelCoffeeBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-pill" id="saveCoffeeBtn">
-            <span>Save Place</span>
-          </button>
+          <button type="submit" class="btn btn-primary btn-pill" id="saveCoffeeBtn">Save Place</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- 2. DETAIL DRAWER (Bottom Sheet on Mobile, Right Panel on Web) -->
-  <div id="detailModal" class="modal-overlay drawer-overlay" style="display: none;">
+  <div id="detailModal" class="modal-overlay drawer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="detailName">
     <div class="modal-card drawer-card modal-detail-card">
       <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
 
@@ -558,13 +554,13 @@
           <span id="detailSubBadge" class="chip-static">Specialty</span>
           <span id="detailRating" class="chip-rating-big">5.0 ★</span>
         </div>
-        <button class="modal-close-btn" id="closeDetailModalBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeDetailModalBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="detail-body">
         <div class="detail-photo-wrapper" id="detailPhotoWrapper">
           <img id="detailPhoto" src="" alt="Coffee photo">
-          <button id="detailFavToggleBtn" class="detail-fav-btn" title="Favorite">🤍</button>
+          <button type="button" id="detailFavToggleBtn" class="detail-fav-btn" title="Toggle favorite" aria-label="Toggle favorite">🤍</button>
         </div>
 
         <div class="detail-content">
@@ -572,7 +568,7 @@
 
           <div class="detail-cafe-row" id="detailCafeRow">
             <span id="detailCafe" class="detail-cafe-name">Café</span>
-            <span class="bullet">·</span>
+            <span class="bullet" id="detailLocBullet">·</span>
             <span id="detailLocation" class="detail-location">Address</span>
             <a id="detailMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="maps-shortcut" style="display: none;">
               🗺️ Maps ↗
@@ -593,48 +589,48 @@
           </div>
 
           <div id="detailSensoryPillsRow" class="sensory-pills-row" style="display: none;">
-            <div class="sensory-pill">
+            <div class="sensory-pill" id="detailTastePill">
               <span class="sensory-pill-label">👅 Taste</span>
-              <span class="sensory-pill-val" id="detailTasteScore">5.0 ★</span>
+              <span class="sensory-pill-val" id="detailTasteScore">—</span>
             </div>
-            <div class="sensory-pill">
+            <div class="sensory-pill" id="detailAromaPill">
               <span class="sensory-pill-label">👃 Aroma</span>
-              <span class="sensory-pill-val" id="detailAromaScore">5.0 ★</span>
+              <span class="sensory-pill-val" id="detailAromaScore">—</span>
             </div>
           </div>
 
           <div class="detail-meta-pills" id="detailMetaPills"></div>
 
-          <div class="detail-flavor-bars" id="detailFlavorBars">
+          <div class="detail-flavor-bars" id="detailFlavorBars" style="display: none;">
             <h4 class="detail-section-title">Sensory profile</h4>
-            <div class="flavor-bar-row">
+            <div class="flavor-bar-row" id="detailRowAcidity">
               <span class="flavor-name">🍋 Acidity</span>
               <div class="bar-track"><div class="bar-fill" id="detailBarAcidity"></div></div>
-              <span class="bar-num" id="detailValAcidity">3/5</span>
+              <span class="bar-num" id="detailValAcidity">—</span>
             </div>
-            <div class="flavor-bar-row">
+            <div class="flavor-bar-row" id="detailRowSweetness">
               <span class="flavor-name">🍯 Sweetness</span>
               <div class="bar-track"><div class="bar-fill" id="detailBarSweetness"></div></div>
-              <span class="bar-num" id="detailValSweetness">4/5</span>
+              <span class="bar-num" id="detailValSweetness">—</span>
             </div>
-            <div class="flavor-bar-row">
+            <div class="flavor-bar-row" id="detailRowBody">
               <span class="flavor-name">🥛 Body</span>
               <div class="bar-track"><div class="bar-fill" id="detailBarBody"></div></div>
-              <span class="bar-num" id="detailValBody">4/5</span>
+              <span class="bar-num" id="detailValBody">—</span>
             </div>
             <div class="flavor-bar-row" id="detailRowVibe">
               <span class="flavor-name" id="detailLabelVibe">✨ Finish</span>
               <div class="bar-track"><div class="bar-fill" id="detailBarVibe"></div></div>
-              <span class="bar-num" id="detailValVibe">5/5</span>
+              <span class="bar-num" id="detailValVibe">—</span>
             </div>
           </div>
 
-          <div class="detail-tags-section">
+          <div class="detail-tags-section" id="detailTagsSection">
             <h4 class="detail-section-title">Tags</h4>
             <div class="detail-tags-list" id="detailTagsList"></div>
           </div>
 
-          <div class="detail-notes-box">
+          <div class="detail-notes-box" id="detailNotesBox">
             <h4 class="detail-section-title">Notes</h4>
             <p id="detailNotes" class="detail-notes-text">No notes yet.</p>
           </div>
@@ -642,23 +638,23 @@
       </div>
 
       <div class="modal-footer detail-footer">
-        <button id="deleteEntryBtn" class="btn btn-outline-danger">🗑️ Delete</button>
-        <button id="editEntryBtn" class="btn btn-primary btn-pill">✏️ Edit</button>
+        <button type="button" id="deleteEntryBtn" class="btn btn-outline-danger">🗑️ Delete</button>
+        <button type="button" id="editEntryBtn" class="btn btn-primary btn-pill">✏️ Edit</button>
       </div>
     </div>
   </div>
 
-  <!-- 3. STATS DRAWER (Opened from header 📊) -->
-  <div id="statsModal" class="modal-overlay drawer-overlay" style="display: none;">
+  <!-- 3. STATS DRAWER -->
+  <div id="statsModal" class="modal-overlay drawer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
     <div class="modal-card drawer-card">
       <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
 
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-emoji">📊</span>
-          <h2 class="modal-title">Coffee Stats</h2>
+          <span class="modal-emoji" aria-hidden="true">📊</span>
+          <h2 class="modal-title" id="statsModalTitle">Coffee Stats</h2>
         </div>
-        <button class="modal-close-btn" id="closeStatsModalBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeStatsModalBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="detail-body stats-drawer-body">
@@ -677,7 +673,7 @@
 
           <div class="stat-card stat-accent-berry">
             <span class="stat-emoji">⭐</span>
-            <span class="stat-num" id="statsScoreAverage">0.0</span>
+            <span class="stat-num" id="statsScoreAverage">—</span>
             <span class="stat-desc">Avg Rating</span>
           </div>
 
@@ -689,7 +685,7 @@
         </div>
 
         <div class="panel-box">
-          <h3 class="panel-title">⭐ Ratings</h3>
+          <h3 class="panel-title">⭐ Rated Entries</h3>
           <div id="ratingDistribution" class="dist-list"></div>
         </div>
 
@@ -699,22 +695,22 @@
         </div>
 
         <div class="panel-box">
-          <h3 class="panel-title">🍓 Flavor Cloud</h3>
+          <h3 class="panel-title">🍓 Tags</h3>
           <div id="flavorCloud" class="flavor-cloud"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 4. CUTOUT STUDIO (Stickers for Grain Bags) -->
-  <div id="cutoutModal" class="modal-overlay" style="display: none;">
+  <!-- 4. CUTOUT STUDIO -->
+  <div id="cutoutModal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cutoutModalTitle">
     <div class="modal-card cutout-modal-card">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-emoji">✂️</span>
-          <h2 class="modal-title">Sticker Cutout Studio</h2>
+          <span class="modal-emoji" aria-hidden="true">✂️</span>
+          <h2 class="modal-title" id="cutoutModalTitle">Sticker Cutout Studio</h2>
         </div>
-        <button class="modal-close-btn" id="closeCutoutModalBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeCutoutModalBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="cutout-body">
@@ -729,7 +725,7 @@
 
           <div class="cutout-controls-row">
             <div class="cutout-slider-item">
-              <label>Tolerance: <strong id="valTolerance">35</strong></label>
+              <label for="cutoutTolerance">Tolerance: <strong id="valTolerance">35</strong></label>
               <input type="range" id="cutoutTolerance" min="10" max="100" value="35" class="cute-range">
             </div>
             <label class="sticker-toggle-label">
@@ -754,14 +750,14 @@
   </div>
 
   <!-- 5. CAMERA MODAL -->
-  <div id="cameraModal" class="modal-overlay" style="display: none;">
+  <div id="cameraModal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle">
     <div class="modal-card camera-modal-card">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-emoji">📷</span>
-          <h2 class="modal-title">Camera</h2>
+          <span class="modal-emoji" aria-hidden="true">📷</span>
+          <h2 class="modal-title" id="cameraModalTitle">Camera</h2>
         </div>
-        <button class="modal-close-btn" id="closeCameraBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeCameraBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="camera-viewport-container">
@@ -769,44 +765,55 @@
         <canvas id="cameraCanvas" style="display: none;"></canvas>
         <div class="camera-flash" id="cameraFlash"></div>
         <div class="camera-crosshairs">
-          <span class="crosshair-cup">☕</span>
+          <span class="crosshair-cup" aria-hidden="true">☕</span>
         </div>
         <div id="countdownDisplay" class="countdown-overlay" style="display: none;">3</div>
       </div>
 
       <div class="camera-controls">
-        <button id="flipCameraBtn" class="btn btn-secondary btn-sm">🔄 Flip</button>
-        <button id="shutterBtn" class="shutter-button" aria-label="Take photo">
+        <button type="button" id="flipCameraBtn" class="btn btn-secondary btn-sm">🔄 Flip</button>
+        <button type="button" id="shutterBtn" class="shutter-button" aria-label="Take photo">
           <span class="shutter-inner"></span>
         </button>
-        <button id="timerSnapBtn" class="btn btn-secondary btn-sm">⏱️ 3s</button>
+        <button type="button" id="timerSnapBtn" class="btn btn-secondary btn-sm">⏱️ 3s</button>
       </div>
     </div>
   </div>
 
-  <!-- 6. BACKUP & DATA MODAL -->
-  <div id="dataModal" class="modal-overlay" style="display: none;">
-    <div class="modal-card data-modal-card">
+  <!-- 6. BACKUP & DATA MODAL (Centralized Data + Storage Meter + 2-Step Confirmations) -->
+  <div id="dataModal" class="modal-overlay drawer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-card drawer-card data-modal-card">
+      <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
+
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <span class="modal-emoji">💾</span>
-          <h2 class="modal-title">Backup & Data</h2>
+          <span class="modal-emoji" aria-hidden="true">💾</span>
+          <h2 class="modal-title" id="dataModalTitle">Backup & Data</h2>
         </div>
-        <button class="modal-close-btn" id="closeDataModalBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close-btn" id="closeDataModalBtn" aria-label="Close">✕</button>
       </div>
 
       <div class="data-modal-body">
-        <p class="data-desc">All your places, grains, and photos are stored locally on your device.</p>
+        <p class="data-desc">Your places, grains, and WebP-compressed photos stay 100% local in IndexedDB on your device — no account needed.</p>
+
+        <!-- Storage Usage Meter -->
+        <div class="storage-meter-card" id="storageMeterCard">
+          <div class="storage-meter-top">
+            <span>📦 Local IndexedDB storage</span>
+            <strong id="storageUsageText">Checking...</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="storageUsageBar" style="width: 0%;"></div></div>
+        </div>
 
         <div class="data-action-card">
           <h4>📥 Export JSON</h4>
           <p>Download a backup file of your entire coffee diary.</p>
-          <button id="exportJsonBtn" class="btn btn-primary btn-sm">Export backup</button>
+          <button type="button" id="exportJsonBtn" class="btn btn-primary btn-sm">Export backup</button>
         </div>
 
         <div class="data-action-card">
           <h4>📤 Import JSON</h4>
-          <p>Restore entries from a previous backup.</p>
+          <p>Restore entries from a previous JSON backup.</p>
           <label class="btn btn-secondary btn-sm">
             Choose JSON file
             <input type="file" id="importJsonInput" accept=".json" style="display: none;">
@@ -814,11 +821,11 @@
         </div>
 
         <div class="data-action-card danger-zone">
-          <h4>⚠️ Reset</h4>
-          <p>Reload sample data or clear all entries.</p>
+          <h4>⚠️ Reset & Samples</h4>
+          <p>Destructive actions require a second confirmation tap.</p>
           <div class="btn-group-row">
-            <button id="reloadSampleBtn" class="btn btn-secondary btn-sm">Reload Samples</button>
-            <button id="clearAllDataBtn" class="btn btn-outline-danger btn-sm">Clear All</button>
+            <button type="button" id="reloadSampleBtn" class="btn btn-secondary btn-sm" data-confirm-step="0">Load Samples</button>
+            <button type="button" id="clearAllDataBtn" class="btn btn-outline-danger btn-sm" data-confirm-step="0">Clear All</button>
           </div>
         </div>
       </div>
@@ -826,8 +833,8 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="toast-popup" style="display: none;">
-    <span class="toast-icon">✨</span>
+  <div id="toast" class="toast-popup" style="display: none;" role="status" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true">✨</span>
     <span class="toast-message" id="toastMessage">Saved!</span>
   </div>
 

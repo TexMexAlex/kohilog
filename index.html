@@ -108,9 +108,9 @@
           <span class="view-toggle-text">Map</span>
         </button>
 
-        <button type="button" class="view-mode-toggle" id="bagsViewToggleBtn" style="display: none;" title="Switch between Cards and Ranking view" aria-label="Switch to Ranking view">
+        <button type="button" class="view-mode-toggle" id="bagsViewToggleBtn" style="display: none;" title="Switch between Cards and Top Ranking view" aria-label="Switch to Top Ranking view">
           <span class="view-toggle-icon" aria-hidden="true">🏆</span>
-          <span class="view-toggle-text">Rank</span>
+          <span class="view-toggle-text">Top</span>
         </button>
       </section>
 
@@ -210,11 +210,11 @@
             <!-- Unified Smart Place Input (Name Search OR Paste Google Maps Link) -->
             <div class="form-group maps-input-group place-autocomplete-group">
               <div class="maps-header-row">
-                <label for="placeNameInput" class="form-label">Place name or Maps link *</label>
+                <label for="placeNameInput" class="form-label">Place name *</label>
                 <span class="label-badge badge-magic">Auto-fill ✨</span>
               </div>
               <div class="place-name-input-row">
-                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Search café name or paste Google Maps link...">
+                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Search café (e.g. Ko-Lab) or paste Maps link...">
                 <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search place and auto-fill address & map">
                   ✨ Find
                 </button>
@@ -226,13 +226,34 @@
               <span id="placeAutofillText">✨ Auto-filled!</span>
             </div>
 
+            <!-- Address + Near Me GPS Quick-Pick -->
             <div class="form-group">
-              <label for="placeLocationInput" class="form-label">Address / Neighborhood</label>
+              <div class="maps-header-row">
+                <label for="placeLocationInput" class="form-label">Address / Neighborhood</label>
+                <button type="button" id="nearMeBtn" class="btn btn-secondary btn-xs btn-near-me" title="Use GPS to fill address & find nearby cafés" aria-label="Find cafés near my current location">
+                  📍 Near me
+                </button>
+              </div>
               <input type="text" id="placeLocationInput" class="form-input" placeholder="Auto-filled or type address...">
+            </div>
+
+            <!-- Nearby Cafés Picker (populated on 📍 Near me) -->
+            <div id="nearbyCafesBox" class="nearby-cafes-box" style="display: none;">
+              <div class="nearby-cafes-header">
+                <span id="nearbyCafesTitle">📍 Cafés nearby</span>
+                <button type="button" id="closeNearbyCafesBtn" class="btn-link-micro" aria-label="Hide nearby cafés">Hide</button>
+              </div>
+              <div id="nearbyCafesList" class="nearby-cafes-list"></div>
+            </div>
+
+            <!-- Quick visible field on site: What did you order? -->
+            <div class="form-group">
+              <label for="placeDrinksInput" class="form-label">What did you order?</label>
+              <input type="text" id="placeDrinksInput" class="form-input" placeholder="e.g. Oat flat white, V60, cardamom bun">
             </div>
           </div>
 
-          <!-- ========== MINIMAL CORE: GRAIN ========== -->
+          <!-- ========== MINIMAL CORE: GRAIN (Essential Fields) ========== -->
           <div id="fieldsSectionBag" class="fields-section" style="display: none;">
             <div class="form-grid-2">
               <div class="form-group">
@@ -243,6 +264,18 @@
               <div class="form-group">
                 <label for="bagRoasterInput" class="form-label">Roaster *</label>
                 <input type="text" id="bagRoasterInput" class="form-input" placeholder="e.g. Kawa, Dak, Nomad">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="bagOriginInput" class="form-label">Origin</label>
+                <input type="text" id="bagOriginInput" class="form-input" placeholder="e.g. Ethiopia, Yirgacheffe">
+              </div>
+
+              <div class="form-group">
+                <label for="bagBoughtAtInput" class="form-label">Where did you buy it?</label>
+                <input type="text" id="bagBoughtAtInput" class="form-input" placeholder="e.g. Ten Belles, roaster website">
               </div>
             </div>
           </div>
@@ -274,8 +307,8 @@
             </label>
           </div>
 
-          <!-- ========== MINIMAL CORE: PHOTO ========== -->
-          <div class="form-section photo-picker-section">
+          <!-- ========== PHOTO / SCAN ZONE (Displayed FIRST on Log Grain!) ========== -->
+          <div class="form-section photo-picker-section" id="photoPickerSection">
             <div class="photo-header-row">
               <label class="form-label" id="photoSectionLabel">Photo</label>
               <span class="label-badge" id="photoBadgeTag">Optional</span>
@@ -301,6 +334,9 @@
                 <span aria-hidden="true">📁</span> Gallery
                 <input type="file" id="filePhotoInput" accept="image/*" style="display: none;">
               </label>
+              <button type="button" id="scanBagLabelBtn" class="btn btn-primary btn-sm" style="display: none;" title="Scan bag label to auto-fill grain fields">
+                <span aria-hidden="true">✨</span> Scan label
+              </button>
               <button type="button" id="btnMapsPhoto" class="btn btn-secondary btn-sm">
                 <span aria-hidden="true">🗺️</span> Map Card
               </button>
@@ -314,45 +350,31 @@
                 <span aria-hidden="true">🗑️</span> Remove
               </button>
             </div>
+
+            <!-- Bag Scanner Feedback & Quick Text Paste Fallback -->
+            <div id="bagScanBanner" class="autofill-status-banner" style="display: none;">
+              <span id="bagScanBannerText">✨ Bag label scanned!</span>
+            </div>
+            <div id="bagPasteFallbackBox" class="bag-paste-fallback" style="display: none;">
+              <label for="bagLabelTextInput" class="form-label">Paste bag label text (e.g. from Google Lens / Live Text)</label>
+              <div class="place-name-input-row">
+                <textarea id="bagLabelTextInput" class="form-textarea" rows="2" placeholder="e.g. DAK Coffee Roasters — Milky Cake — Colombia Huila — Thermal Shock — Cinnamon, Cardamom"></textarea>
+                <button type="button" id="parseBagTextBtn" class="btn btn-primary btn-sm">✨ Fill</button>
+              </div>
+            </div>
+
             <input type="hidden" id="photoDataUrl">
             <input type="hidden" id="isCutoutInput" value="false">
           </div>
 
-          <!-- ========== PROGRESSIVE DISCLOSURE: PLACE EXTRAS ========== -->
-          <details class="collapsible-card" id="placeDetailsToggle">
-            <summary class="collapsible-summary">
-              <span>☕ Order, vibe & notes</span>
-              <span class="summary-hint">Optional ▾</span>
-            </summary>
-            <div class="collapsible-body">
-              <div class="form-group">
-                <label for="placeDrinksInput" class="form-label">What did you order?</label>
-                <input type="text" id="placeDrinksInput" class="form-input" placeholder="e.g. Oat flat white, V60, cookie">
-              </div>
-
-              <div class="form-group">
-                <div class="rating-label-row">
-                  <label for="placeVibeInput" class="form-label">🪴 Vibe</label>
-                  <span class="rating-micro-val is-unset" id="placeVibeBadge">Not set</span>
-                </div>
-                <input type="range" id="placeVibeInput" min="1" max="5" value="3" data-touched="false" class="cute-range">
-              </div>
-            </div>
-          </details>
-
-          <!-- ========== PROGRESSIVE DISCLOSURE: GRAIN EXTRACTION ========== -->
+          <!-- ========== PROGRESSIVE DISCLOSURE: GRAIN EXTRACTION & SENSORY ========== -->
           <details class="collapsible-card" id="grainExtractionToggle" style="display: none;">
             <summary class="collapsible-summary">
-              <span>⚙️ Origin & extraction recipe</span>
-              <span class="ratio-badge" id="extractionRatioBadge">1:16.7</span>
+              <span>⚙️ Add extraction recipe & specs</span>
+              <span class="ratio-badge" id="extractionRatioBadge">Ratio 1:--</span>
             </summary>
             <div class="collapsible-body">
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bagOriginInput" class="form-label">Origin</label>
-                  <input type="text" id="bagOriginInput" class="form-input" placeholder="e.g. Ethiopia, Yirgacheffe">
-                </div>
-
+              <div class="form-grid-3">
                 <div class="form-group">
                   <label for="bagProcessInput" class="form-label">Process</label>
                   <select id="bagProcessInput" class="form-input">
@@ -365,6 +387,16 @@
                     <option value="Co-fermented">Co-fermented</option>
                     <option value="Other">Other</option>
                   </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="bagVarietyInput" class="form-label">Variety</label>
+                  <input type="text" id="bagVarietyInput" class="form-input" placeholder="Geisha, Heirloom">
+                </div>
+
+                <div class="form-group">
+                  <label for="bagRoastDateInput" class="form-label">Roast date</label>
+                  <input type="date" id="bagRoastDateInput" class="form-input">
                 </div>
               </div>
 
@@ -409,30 +441,26 @@
                   <input type="text" id="extractTimeInput" class="form-input" placeholder="2m45s">
                 </div>
               </div>
-
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bagVarietyInput" class="form-label">Variety</label>
-                  <input type="text" id="bagVarietyInput" class="form-input" placeholder="Geisha, Heirloom">
-                </div>
-
-                <div class="form-group">
-                  <label for="bagRoastDateInput" class="form-label">Roast date</label>
-                  <input type="date" id="bagRoastDateInput" class="form-input">
-                </div>
-              </div>
             </div>
           </details>
 
-          <!-- ========== PROGRESSIVE DISCLOSURE: GRAIN SENSORY & SUB-SCORES ========== -->
-          <details class="collapsible-card" id="grainSensoryToggle" style="display: none;">
+          <!-- ========== PROGRESSIVE DISCLOSURE: SENSORY PROFILE (Optional for both Grain & Place) ========== -->
+          <details class="collapsible-card" id="grainSensoryToggle">
             <summary class="collapsible-summary">
-              <span>👅 Taste, aroma & sensory profile</span>
+              <span id="sensoryToggleSummary">👅 Taste, aroma & sensory profile</span>
               <span class="summary-hint">Optional ▾</span>
             </summary>
             <div class="collapsible-body">
+              <div class="form-group" id="placeVibeFieldWrap" style="display: none;">
+                <div class="rating-label-row">
+                  <label for="placeVibeInput" class="form-label">🪴 Place Vibe</label>
+                  <span class="rating-micro-val is-unset" id="placeVibeBadge">Not set</span>
+                </div>
+                <input type="range" id="placeVibeInput" min="1" max="5" value="3" data-touched="false" class="cute-range">
+              </div>
+
               <p class="sensory-helper-note">
-                Independent detail scores.
+                Independent detail scores (won't bias your stats unless touched).
                 <button type="button" id="applyAvgScoreBtn" class="btn-link-micro" style="display: none;">Use average as Overall Rating</button>
               </p>
 
@@ -479,10 +507,10 @@
             </div>
           </details>
 
-          <!-- ========== PROGRESSIVE DISCLOSURE: NOTES, CONTEXT TAGS, PRICE, DATE & MAPS ========== -->
+          <!-- ========== PROGRESSIVE DISCLOSURE: MORE DETAILS (Notes, Context Tags, Price, Date, Maps) ========== -->
           <details class="collapsible-card" id="extraDetailsToggle">
             <summary class="collapsible-summary">
-              <span>🏷️ Notes, tags, price & date</span>
+              <span id="extraDetailsSummary">➕ More details (tags, price, date & Maps)</span>
               <span id="mapsLinkedPill" class="maps-linked-pill" style="display: none;">✓ Map linked</span>
             </summary>
             <div class="collapsible-body">
@@ -525,10 +553,13 @@
 
               <div class="form-group" id="mapsLinkFieldWrap">
                 <div class="maps-header-row">
-                  <label for="mapsUrlInput" class="form-label">Google Maps link</label>
+                  <label for="mapsUrlInput" class="form-label">Google Maps link (fallback if search misses)</label>
                   <button type="button" id="searchMapsBtn" class="btn btn-secondary btn-xs">Open Maps ↗</button>
                 </div>
-                <input type="url" id="mapsUrlInput" class="form-input" placeholder="Auto-filled from search, or paste Google Maps URL">
+                <div class="place-name-input-row">
+                  <input type="url" id="mapsUrlInput" class="form-input" placeholder="Paste a Google Maps link to auto-fill name & address">
+                  <button type="button" id="parseMapsUrlBtn" class="btn btn-secondary btn-sm" title="Extract café name, address & GPS from Google Maps link">⚡ Parse</button>
+                </div>
               </div>
             </div>
           </details>
@@ -843,6 +874,7 @@
 
   <!-- App Scripts -->
   <script src="./db.js"></script>
+  <script src="./bagScanner.js"></script>
   <script src="./sample-data.js"></script>
   <script src="./app.js"></script>
 </body>

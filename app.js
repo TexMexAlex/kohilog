@@ -28,6 +28,10 @@
   let isMapsUrlAutoFilled = false;
   let lastResolvedMapsUrl = '';
   let activeSearchController = null;
+  let userGeoLocation = null; // { lat, lng } cached from Near me GPS
+  let lastKnownCity = (function () {
+    try { return localStorage.getItem('kohilog_last_city') || ''; } catch (e) { return ''; }
+  })();
 
   // Cutout Studio State
   let cutoutCanvas = null;
@@ -136,17 +140,25 @@
     // Place Fields
     fieldsSectionPlace: document.getElementById('fieldsSectionPlace'),
     mapsUrlInput: document.getElementById('mapsUrlInput'),
+    parseMapsUrlBtn: document.getElementById('parseMapsUrlBtn'),
     searchMapsBtn: document.getElementById('searchMapsBtn'),
     placeNameInput: document.getElementById('placeNameInput'),
     autoFillNameBtn: document.getElementById('autoFillNameBtn'),
     placeSuggestionsDropdown: document.getElementById('placeSuggestionsDropdown'),
     placeAutofillBanner: document.getElementById('placeAutofillBanner'),
     placeAutofillText: document.getElementById('placeAutofillText'),
+    nearMeBtn: document.getElementById('nearMeBtn'),
+    nearbyCafesBox: document.getElementById('nearbyCafesBox'),
+    nearbyCafesTitle: document.getElementById('nearbyCafesTitle'),
+    nearbyCafesList: document.getElementById('nearbyCafesList'),
+    closeNearbyCafesBtn: document.getElementById('closeNearbyCafesBtn'),
     mapsLinkedPill: document.getElementById('mapsLinkedPill'),
-    placeDetailsToggle: document.getElementById('placeDetailsToggle'),
     grainExtractionToggle: document.getElementById('grainExtractionToggle'),
     grainSensoryToggle: document.getElementById('grainSensoryToggle'),
+    sensoryToggleSummary: document.getElementById('sensoryToggleSummary'),
+    placeVibeFieldWrap: document.getElementById('placeVibeFieldWrap'),
     extraDetailsToggle: document.getElementById('extraDetailsToggle'),
+    extraDetailsSummary: document.getElementById('extraDetailsSummary'),
     mapsLinkFieldWrap: document.getElementById('mapsLinkFieldWrap'),
     placeLatInput: document.getElementById('placeLatInput'),
     placeLngInput: document.getElementById('placeLngInput'),
@@ -160,6 +172,7 @@
     bagNameInput: document.getElementById('bagNameInput'),
     bagRoasterInput: document.getElementById('bagRoasterInput'),
     bagOriginInput: document.getElementById('bagOriginInput'),
+    bagBoughtAtInput: document.getElementById('bagBoughtAtInput'),
     bagProcessInput: document.getElementById('bagProcessInput'),
     bagVarietyInput: document.getElementById('bagVarietyInput'),
     bagRoastDateInput: document.getElementById('bagRoastDateInput'),
@@ -171,7 +184,8 @@
     extractTimeInput: document.getElementById('extractTimeInput'),
     extractionRatioBadge: document.getElementById('extractionRatioBadge'),
 
-    // Photo Fields
+    // Photo & Bag Scanner Fields
+    photoPickerSection: document.getElementById('photoPickerSection'),
     photoSectionLabel: document.getElementById('photoSectionLabel'),
     photoBadgeTag: document.getElementById('photoBadgeTag'),
     photoPreviewImg: document.getElementById('photoPreviewImg'),
@@ -181,6 +195,12 @@
     cutoutActiveBadge: document.getElementById('cutoutActiveBadge'),
     startCameraBtn: document.getElementById('startCameraBtn'),
     filePhotoInput: document.getElementById('filePhotoInput'),
+    scanBagLabelBtn: document.getElementById('scanBagLabelBtn'),
+    bagScanBanner: document.getElementById('bagScanBanner'),
+    bagScanBannerText: document.getElementById('bagScanBannerText'),
+    bagPasteFallbackBox: document.getElementById('bagPasteFallbackBox'),
+    bagLabelTextInput: document.getElementById('bagLabelTextInput'),
+    parseBagTextBtn: document.getElementById('parseBagTextBtn'),
     btnMapsPhoto: document.getElementById('btnMapsPhoto'),
     openCutoutStudioBtn: document.getElementById('openCutoutStudioBtn'),
     doodlePhotoBtn: document.getElementById('doodlePhotoBtn'),
@@ -417,9 +437,9 @@
     if (elements.bagsRankingLeaderboard) elements.bagsRankingLeaderboard.style.display = isRank ? 'flex' : 'none';
     if (elements.bagsViewToggleBtn) {
       elements.bagsViewToggleBtn.classList.toggle('is-alt-view', isRank);
-      elements.bagsViewToggleBtn.setAttribute('aria-label', isRank ? 'Switch to Cards view' : 'Switch to Ranking view');
+      elements.bagsViewToggleBtn.setAttribute('aria-label', isRank ? 'Switch to Cards view' : 'Switch to Top Ranking view');
       elements.bagsViewToggleBtn.querySelector('.view-toggle-icon').textContent = isRank ? '🗂️' : '🏆';
-      elements.bagsViewToggleBtn.querySelector('.view-toggle-text').textContent = isRank ? 'Cards' : 'Rank';
+      elements.bagsViewToggleBtn.querySelector('.view-toggle-text').textContent = isRank ? 'Cards' : 'Top';
     }
     if (isRank) renderBagsRanking();
     else renderBags();
@@ -735,8 +755,29 @@
         mapsExtractTimeout = setTimeout(() => handleMapsUrlAutofill(false), 450);
       }
     });
+    if (elements.parseMapsUrlBtn) {
+      elements.parseMapsUrlBtn.addEventListener('click', () => handleMapsUrlAutofill(true));
+    }
     if (elements.searchMapsBtn) {
       elements.searchMapsBtn.addEventListener('click', openGoogleMapsSearch);
+    }
+
+    // Near Me GPS Quick-Pick
+    if (elements.nearMeBtn) {
+      elements.nearMeBtn.addEventListener('click', handleNearMeGeolocation);
+    }
+    if (elements.closeNearbyCafesBtn) {
+      elements.closeNearbyCafesBtn.addEventListener('click', () => {
+        if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
+      });
+    }
+
+    // Grain Bag Label Scanner
+    if (elements.scanBagLabelBtn) {
+      elements.scanBagLabelBtn.addEventListener('click', handleScanBagLabel);
+    }
+    if (elements.parseBagTextBtn) {
+      elements.parseBagTextBtn.addEventListener('click', handleParseManualBagText);
     }
 
     // Place Name Live Autocomplete & Unified Auto-Fill
@@ -892,7 +933,8 @@
         { label: '❤️ Loved', val: 'fav' },
         { label: '☀️ Terrace', val: 'Terrace' },
         { label: '🛋️ Cozy', val: 'Cozy' },
-        { label: '🏷️ Roaster', val: 'Roaster' }
+        { label: '🏷️ Roaster', val: 'Roaster' },
+        { label: '☕ Specialty', val: 'Specialty' }
       ];
     } else if (currentTab === 'bags') {
       chipsData = [
@@ -947,14 +989,22 @@
     elements.switchTypeBag.classList.toggle('active', type === 'bag');
 
     const isEditing = Boolean(editingLogId);
+    if (elements.coffeeForm) {
+      elements.coffeeForm.classList.toggle('is-grain-mode', type === 'bag');
+    }
 
     if (type === 'place') {
       elements.fieldsSectionPlace.style.display = 'flex';
       elements.fieldsSectionBag.style.display = 'none';
-      if (elements.placeDetailsToggle) elements.placeDetailsToggle.style.display = 'block';
       if (elements.grainExtractionToggle) elements.grainExtractionToggle.style.display = 'none';
-      if (elements.grainSensoryToggle) elements.grainSensoryToggle.style.display = 'none';
+      if (elements.grainSensoryToggle) elements.grainSensoryToggle.style.display = 'block';
+      if (elements.placeVibeFieldWrap) elements.placeVibeFieldWrap.style.display = 'flex';
+      if (elements.sensoryToggleSummary) elements.sensoryToggleSummary.textContent = '🪴 Vibe & optional sensory profile';
+      if (elements.extraDetailsSummary) elements.extraDetailsSummary.textContent = '➕ More details (tags, price, date & Maps)';
       if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'flex';
+      if (elements.scanBagLabelBtn) elements.scanBagLabelBtn.style.display = 'none';
+      if (elements.bagScanBanner) elements.bagScanBanner.style.display = 'none';
+      if (elements.bagPasteFallbackBox) elements.bagPasteFallbackBox.style.display = 'none';
       elements.coffeeModalTitle.textContent = isEditing ? 'Edit Place' : 'Log Place';
       elements.modalEmojiIcon.textContent = '☕';
       elements.saveCoffeeBtn.textContent = isEditing ? 'Update Place' : 'Save Place';
@@ -968,17 +1018,20 @@
     } else {
       elements.fieldsSectionPlace.style.display = 'none';
       elements.fieldsSectionBag.style.display = 'flex';
-      if (elements.placeDetailsToggle) elements.placeDetailsToggle.style.display = 'none';
       if (elements.grainExtractionToggle) elements.grainExtractionToggle.style.display = 'block';
       if (elements.grainSensoryToggle) elements.grainSensoryToggle.style.display = 'block';
+      if (elements.placeVibeFieldWrap) elements.placeVibeFieldWrap.style.display = 'none';
+      if (elements.sensoryToggleSummary) elements.sensoryToggleSummary.textContent = '👅 Taste, aroma & sensory profile';
+      if (elements.extraDetailsSummary) elements.extraDetailsSummary.textContent = '🏷️ Notes, tasting tags, price & date';
       if (elements.mapsLinkFieldWrap) elements.mapsLinkFieldWrap.style.display = 'none';
+      if (elements.scanBagLabelBtn) elements.scanBagLabelBtn.style.display = 'inline-flex';
       elements.coffeeModalTitle.textContent = isEditing ? 'Edit Grain' : 'Log Grain';
       elements.modalEmojiIcon.textContent = '🫘';
       elements.saveCoffeeBtn.textContent = isEditing ? 'Update Grain' : 'Save Grain';
-      elements.photoSectionLabel.textContent = 'Bag photo';
-      elements.photoBadgeTag.textContent = '✂️ Sticker Cutout';
-      elements.photoPlaceholderTitle.textContent = 'Snap a photo of your coffee bag';
-      elements.photoPlaceholderSub.textContent = 'Tap Cutout afterwards for a sticker look!';
+      elements.photoSectionLabel.textContent = 'Scan or snap coffee bag';
+      elements.photoBadgeTag.textContent = '✂️ Photo-first';
+      elements.photoPlaceholderTitle.textContent = 'Snap or scan your coffee bag first';
+      elements.photoPlaceholderSub.textContent = 'Tap Scan label to auto-fill or Cutout for a sticker!';
       elements.ratingLabelText.textContent = 'Overall Rating';
       if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'none';
 
@@ -1184,6 +1237,64 @@
     };
   }
 
+  function normalizeSearchToken(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[-_'’.,/]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function buildSearchQueryVariants(rawQuery) {
+    const trimmed = String(rawQuery || '').trim();
+    const variants = [];
+    const push = (v) => {
+      const clean = v.replace(/\s+/g, ' ').trim();
+      if (clean.length >= 2 && !variants.some(x => x.toLowerCase() === clean.toLowerCase())) {
+        variants.push(clean);
+      }
+    };
+
+    push(trimmed);
+    // Replace hyphens/punctuation with spaces (e.g. "Ko-Lab" -> "Ko Lab")
+    if (/[-_'’]/.test(trimmed)) {
+      push(trimmed.replace(/[-_'’]+/g, ' '));
+      // Also try collapsing hyphens (e.g. "Ko-Lab" -> "Kolab")
+      push(trimmed.replace(/[-_'’]+/g, ''));
+    }
+    // Strip diacritics (e.g. "Kō-Lab" -> "Ko-Lab", "Café" -> "Cafe")
+    const noAccents = trimmed.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (noAccents !== trimmed) {
+      push(noAccents);
+      if (/[-_'’]/.test(noAccents)) push(noAccents.replace(/[-_'’]+/g, ' '));
+    }
+    return variants;
+  }
+
+  function rememberCityFromAddress(address) {
+    if (!address) return;
+    const parts = String(address).split(',').map(p => p.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+    // Last or second-to-last part usually holds postal code + city (e.g. "1110 Morges", "75011 Paris")
+    const candidate = parts[parts.length - 1].replace(/^\d{4,6}\s+/, '').trim();
+    if (candidate && candidate.length >= 2 && candidate.length <= 32 && !/^(france|switzerland|suisse|schweiz|uk|usa|germany|italy|spain)$/i.test(candidate)) {
+      lastKnownCity = candidate;
+      try { localStorage.setItem('kohilog_last_city', candidate); } catch (e) {}
+    }
+  }
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
   async function searchPlacesByName(query, signal) {
     const trimmed = (query || '').trim();
     if (trimmed.length < 2) return [];
@@ -1194,7 +1305,7 @@
     const pushUnique = (rawItem) => {
       const item = normalizePlaceResult(rawItem);
       if (!item.name) return;
-      const key = `${item.name.toLowerCase()}|${item.lat ? item.lat.toFixed(3) : ''}|${item.lng ? item.lng.toFixed(3) : ''}`;
+      const key = `${normalizeSearchToken(item.name)}|${item.lat ? item.lat.toFixed(3) : ''}|${item.lng ? item.lng.toFixed(3) : ''}`;
       if (seen.has(key)) return;
       seen.add(key);
       results.push(item);
@@ -1210,12 +1321,13 @@
 
         const osmVal = (p.osm_value || '').toLowerCase();
         const osmKey = (p.osm_key || '').toLowerCase();
-        const isCafe = ['cafe', 'coffee', 'bakery', 'tea', 'fast_food', 'restaurant'].includes(osmVal);
-        let category = 'Lieu';
+        const isCafe = ['cafe', 'coffee', 'bakery', 'tea', 'fast_food', 'restaurant', 'bar', 'roaster'].includes(osmVal)
+          || /coffee|caf[ée]|roast|espresso|torr[ée]fact/i.test(name);
+        let category = 'Place';
         if (osmVal === 'cafe' || osmVal === 'coffee') category = 'Café';
-        else if (osmVal === 'bakery') category = 'Boulangerie / Café';
+        else if (osmVal === 'bakery') category = 'Bakery / Café';
         else if (osmVal === 'restaurant') category = 'Restaurant';
-        else if (osmKey === 'shop') category = 'Boutique';
+        else if (osmKey === 'shop') category = 'Shop';
 
         const tags = [];
         if (isCafe) tags.push('Specialty');
@@ -1234,59 +1346,351 @@
       });
     };
 
-    // 1. Query Photon in parallel: café-scoped first + general search
-    const photonCafeUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&osm_tag=amenity:cafe&limit=5`;
-    const photonGeneralUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=6`;
+    const parseNominatimItems = (items) => {
+      if (!Array.isArray(items)) return;
+      items.forEach(n => {
+        const addr = n.address || {};
+        const extra = n.extratags || {};
+        const name = n.name || (n.display_name || '').split(',')[0];
+        const isCafe = ['cafe', 'coffee', 'bakery', 'tea', 'bar', 'roaster'].includes(n.type)
+          || /coffee|caf[ée]|roast|espresso/i.test(name);
+        const tags = [];
+        if (isCafe) tags.push('Specialty');
+        if (extra.outdoor_seating === 'yes') tags.push('Terrace');
+        if (extra.internet_access === 'wlan' || extra.internet_access === 'yes') tags.push('Cozy');
+        const area = addr.neighbourhood || addr.suburb || addr.city || addr.town;
+        if (area) tags.push(area);
 
-    try {
+        pushUnique({
+          name,
+          address: formatNominatimAddress(addr, n.display_name),
+          lat: parseFloat(n.lat),
+          lng: parseFloat(n.lon),
+          category: isCafe ? 'Café' : (n.type || 'Place'),
+          isCafe,
+          tags
+        });
+      });
+    };
+
+    // Geo-bias params when user tapped Near Me or we have a reference point
+    const photonGeoParams = userGeoLocation
+      ? `&lat=${userGeoLocation.lat.toFixed(5)}&lon=${userGeoLocation.lng.toFixed(5)}`
+      : '';
+    const nomGeoParams = userGeoLocation
+      ? `&viewbox=${(userGeoLocation.lng - 0.35).toFixed(4)},${(userGeoLocation.lat + 0.25).toFixed(4)},${(userGeoLocation.lng + 0.35).toFixed(4)},${(userGeoLocation.lat - 0.25).toFixed(4)}&bounded=0`
+      : '';
+
+    const runPhoton = async (q) => {
+      const cafeUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&osm_tag=amenity:cafe&limit=5${photonGeoParams}`;
+      const genUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${photonGeoParams}`;
       const [cafeRes, genRes] = await Promise.allSettled([
-        fetch(photonCafeUrl, { signal }).then(r => (r.ok ? r.json() : null)),
-        fetch(photonGeneralUrl, { signal }).then(r => (r.ok ? r.json() : null))
+        fetch(cafeUrl, { signal }).then(r => (r.ok ? r.json() : null)),
+        fetch(genUrl, { signal }).then(r => (r.ok ? r.json() : null))
       ]);
       if (cafeRes.status === 'fulfilled' && cafeRes.value) parsePhotonFeatures(cafeRes.value);
       if (genRes.status === 'fulfilled' && genRes.value) parsePhotonFeatures(genRes.value);
+    };
+
+    const runNominatim = async (q) => {
+      const nomUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&addressdetails=1&extratags=1&limit=5${nomGeoParams}`;
+      const resp = await fetch(nomUrl, { signal, headers: { 'Accept': 'application/json' } });
+      if (resp.ok) parseNominatimItems(await resp.json());
+    };
+
+    const variants = buildSearchQueryVariants(trimmed);
+    const hasCityInQuery = /,/.test(trimmed) || trimmed.split(/\s+/).length >= 3;
+
+    try {
+      // 1. Primary query across Photon (café + general)
+      await runPhoton(variants[0]);
+
+      // 2. If few results or hyphenated query like "Ko-Lab", try normalized variants + Nominatim in parallel!
+      if (results.length < 3) {
+        const extraPromises = [runNominatim(variants[0])];
+        variants.slice(1, 3).forEach(v => {
+          extraPromises.push(runPhoton(v));
+          extraPromises.push(runNominatim(v));
+        });
+        // If user has a recent city (e.g. Morges, Paris) and didn't include one yet, try biased fallback!
+        if (!hasCityInQuery && lastKnownCity && !trimmed.toLowerCase().includes(lastKnownCity.toLowerCase())) {
+          extraPromises.push(runPhoton(`${variants[0]} ${lastKnownCity}`));
+          extraPromises.push(runNominatim(`${variants[0]} ${lastKnownCity}`));
+        }
+        await Promise.allSettled(extraPromises);
+      }
     } catch (e) {
       if (e.name === 'AbortError') return [];
     }
 
-    // 2. Fallback / supplement with Nominatim if few results
-    if (results.length < 3) {
-      try {
-        const nomUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(trimmed)}&addressdetails=1&extratags=1&limit=5&accept-language=fr`;
-        const resp = await fetch(nomUrl, { signal, headers: { 'Accept': 'application/json' } });
-        if (resp.ok) {
-          const items = await resp.json();
-          if (Array.isArray(items)) {
-            items.forEach(n => {
-              const addr = n.address || {};
-              const extra = n.extratags || {};
-              const isCafe = ['cafe', 'coffee', 'bakery', 'tea'].includes(n.type);
-              const tags = [];
-              if (isCafe) tags.push('Specialty');
-              if (extra.outdoor_seating === 'yes') tags.push('Terrace');
-              if (extra.internet_access === 'wlan' || extra.internet_access === 'yes') tags.push('Cozy');
-              const area = addr.neighbourhood || addr.suburb || addr.city || addr.town;
-              if (area) tags.push(area);
+    // Rank: cafés first, then fuzzy normalized match quality, then proximity to userGeoLocation
+    const normQ = normalizeSearchToken(trimmed);
+    const scoreItem = (item) => {
+      let score = item.isCafe ? 40 : 0;
+      const normName = normalizeSearchToken(item.name);
+      if (normName === normQ) score += 50;
+      else if (normName.startsWith(normQ) || normName.includes(normQ)) score += 30;
+      else if (normQ.split(' ').every(tok => normName.includes(tok))) score += 20;
+      if (userGeoLocation && item.lat != null && item.lng != null) {
+        const distKm = haversineMeters(userGeoLocation.lat, userGeoLocation.lng, item.lat, item.lng) / 1000;
+        score += Math.max(0, 25 - distKm * 0.4);
+      }
+      return score;
+    };
 
-              pushUnique({
-                name: n.name || (n.display_name || '').split(',')[0],
-                address: formatNominatimAddress(addr, n.display_name),
-                lat: parseFloat(n.lat),
-                lng: parseFloat(n.lon),
-                category: isCafe ? 'Café' : (n.type || 'Place'),
-                isCafe,
-                tags
+    results.sort((a, b) => scoreItem(b) - scoreItem(a));
+    return results.slice(0, 6);
+  }
+
+  // ---- Flow C: 📍 Near Me GPS + Overpass Nearby Cafés ----
+  async function fetchNearbyCafesOverpass(lat, lng, radiusMeters = 160) {
+    const query = `[out:json][timeout:8];(node["amenity"="cafe"](around:${radiusMeters},${lat},${lng});way["amenity"="cafe"](around:${radiusMeters},${lat},${lng});node["shop"="coffee"](around:${radiusMeters},${lat},${lng});node["craft"="roaster"](around:${radiusMeters},${lat},${lng}););out center 12;`;
+    const resp = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(query)}`
+    });
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    if (!data || !Array.isArray(data.elements)) return [];
+
+    const places = [];
+    const seen = new Set();
+    data.elements.forEach(el => {
+      const tags = el.tags || {};
+      const name = tags.name || tags.brand || '';
+      if (!name) return;
+      const pLat = el.lat != null ? el.lat : (el.center && el.center.lat);
+      const pLng = el.lon != null ? el.lon : (el.center && el.center.lon);
+      if (pLat == null || pLng == null) return;
+
+      const key = normalizeSearchToken(name);
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ').trim();
+      const city = [tags['addr:postcode'], tags['addr:city']].filter(Boolean).join(' ').trim();
+      const addr = [street, city].filter(Boolean).join(', ');
+      const extraTags = ['Specialty'];
+      if (tags.outdoor_seating === 'yes') extraTags.push('Terrace');
+      if (tags.internet_access === 'wlan' || tags.internet_access === 'yes') extraTags.push('Wi-Fi');
+      if (tags.craft === 'roaster' || /roast|torr[ée]fact/i.test(name)) extraTags.push('Roaster');
+
+      places.push({
+        name,
+        address: addr,
+        lat: pLat,
+        lng: pLng,
+        distance: haversineMeters(lat, lng, pLat, pLng),
+        tags: extraTags
+      });
+    });
+
+    places.sort((a, b) => a.distance - b.distance);
+    return places.slice(0, 6);
+  }
+
+  async function handleNearMeGeolocation() {
+    if (!navigator.geolocation) {
+      showToast('Geolocation is not supported in this browser 📍');
+      return;
+    }
+
+    const btn = elements.nearMeBtn;
+    const origText = btn ? btn.textContent : '📍 Near me';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Locating...';
+    }
+    setAutofillBanner('📡 Getting your GPS position...', 'loading');
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        userGeoLocation = { lat, lng };
+
+        try {
+          const [revRes, nearbyRes] = await Promise.allSettled([
+            reverseGeocodeCoords(lat, lng),
+            fetchNearbyCafesOverpass(lat, lng, 160).then(list =>
+              list.length > 0 ? list : fetchNearbyCafesOverpass(lat, lng, 420)
+            )
+          ]);
+
+          const rev = revRes.status === 'fulfilled' ? revRes.value : null;
+          const nearby = nearbyRes.status === 'fulfilled' ? nearbyRes.value : [];
+
+          if (rev && rev.address) {
+            elements.placeLocationInput.value = rev.address;
+            flashAutofilledField(elements.placeLocationInput);
+            rememberCityFromAddress(rev.address);
+          }
+          if (elements.placeLatInput) elements.placeLatInput.value = lat.toFixed(6);
+          if (elements.placeLngInput) elements.placeLngInput.value = lng.toFixed(6);
+
+          if (nearby.length > 0 && elements.nearbyCafesBox && elements.nearbyCafesList) {
+            elements.nearbyCafesTitle.textContent = `📍 ${nearby.length} café${nearby.length > 1 ? 's' : ''} near you — tap to fill`;
+            elements.nearbyCafesList.innerHTML = nearby.map((cafe, idx) => `
+              <button type="button" class="nearby-cafe-item" data-nearby-idx="${idx}">
+                <div>
+                  <div class="nearby-cafe-name">☕ ${escapeHtml(cafe.name)}</div>
+                  ${cafe.address ? `<div class="nearby-cafe-sub">${escapeHtml(cafe.address)}</div>` : ''}
+                </div>
+                <span class="nearby-cafe-dist">${cafe.distance}m</span>
+              </button>
+            `).join('');
+
+            elements.nearbyCafesList.querySelectorAll('.nearby-cafe-item').forEach(itemBtn => {
+              itemBtn.addEventListener('click', () => {
+                const cafe = nearby[parseInt(itemBtn.dataset.nearbyIdx, 10)];
+                if (!cafe) return;
+                applyPlaceAutofill({
+                  name: cafe.name,
+                  address: cafe.address || (rev ? rev.address : ''),
+                  lat: cafe.lat,
+                  lng: cafe.lng,
+                  tags: cafe.tags
+                }, { overwriteName: true, overwriteAddress: true, setMapsUrl: true });
+                elements.nearbyCafesBox.style.display = 'none';
               });
             });
+
+            elements.nearbyCafesBox.style.display = 'flex';
+            setAutofillBanner(`📍 Found ${nearby.length} cafés nearby! Tap one or keep typing.`, 'success');
+          } else {
+            if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
+            setAutofillBanner('📍 Address filled from GPS — type the café name above (searches now prioritize your area!).', 'success');
+          }
+        } catch (err) {
+          console.warn('Near me lookup error:', err);
+          setAutofillBanner('📍 GPS locked! Type the café name to search nearby.', 'warn');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
           }
         }
-      } catch (e) {
-        if (e.name === 'AbortError') return [];
+      },
+      (err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+        const msg = err.code === 1
+          ? 'Location permission denied — allow GPS or paste a Google Maps link.'
+          : 'Could not get GPS signal — try again or paste a Google Maps link.';
+        setAutofillBanner(msg, 'warn');
+        showToast('Location unavailable 📍');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  // ---- Flow D: Bag Label Scanner (bagScanner.js) ----
+  function setBagScanBanner(message, state = 'success') {
+    if (!elements.bagScanBanner || !elements.bagScanBannerText) return;
+    if (!message) {
+      elements.bagScanBanner.style.display = 'none';
+      return;
+    }
+    elements.bagScanBanner.className = 'autofill-status-banner';
+    if (state === 'loading') elements.bagScanBanner.classList.add('is-loading');
+    else if (state === 'warn') elements.bagScanBanner.classList.add('is-warn');
+    elements.bagScanBannerText.textContent = message;
+    elements.bagScanBanner.style.display = 'flex';
+  }
+
+  function applyBagScanFields(fields) {
+    if (!fields) return 0;
+    const filled = [];
+
+    if (fields.name) {
+      elements.bagNameInput.value = fields.name;
+      flashAutofilledField(elements.bagNameInput);
+      filled.push('Name');
+    }
+    if (fields.roaster) {
+      elements.bagRoasterInput.value = fields.roaster;
+      flashAutofilledField(elements.bagRoasterInput);
+      filled.push('Roaster');
+    }
+    if (fields.origin) {
+      elements.bagOriginInput.value = fields.origin;
+      flashAutofilledField(elements.bagOriginInput);
+      filled.push('Origin');
+    }
+    if (fields.process && elements.bagProcessInput) {
+      elements.bagProcessInput.value = fields.process;
+      filled.push('Process');
+    }
+    if (fields.variety && elements.bagVarietyInput) {
+      elements.bagVarietyInput.value = fields.variety;
+      filled.push('Variety');
+    }
+    if (Array.isArray(fields.tags) && fields.tags.length > 0) {
+      const before = selectedTags.size;
+      fields.tags.forEach(t => addSuggestedTag(t));
+      if (selectedTags.size > before) {
+        renderSelectedTags();
+        filled.push('Notes');
       }
     }
 
-    results.sort((a, b) => Number(b.isCafe) - Number(a.isCafe));
-    return results.slice(0, 6);
+    if (filled.length > 0) {
+      setBagScanBanner(`✨ Auto-filled: ${filled.join(', ')} — review or edit below`, 'success');
+      showToast(`Label scanned: ${filled.join(', ')} ✨`);
+    }
+    return filled.length;
+  }
+
+  async function handleScanBagLabel() {
+    if (!window.BagScanner) return;
+    const src = elements.photoDataUrl.value;
+
+    if (!src) {
+      if (elements.bagPasteFallbackBox) {
+        elements.bagPasteFallbackBox.style.display = 'flex';
+        elements.bagLabelTextInput.focus();
+      }
+      setBagScanBanner('Snap a bag photo first, or paste label text below to auto-fill!', 'warn');
+      return;
+    }
+
+    setBagScanBanner('🔍 Scanning coffee bag label...', 'loading');
+    const res = await window.BagScanner.scanImage(src);
+
+    if (res.ok && res.fields) {
+      const count = applyBagScanFields(res.fields);
+      if (count > 0) {
+        if (elements.bagPasteFallbackBox) elements.bagPasteFallbackBox.style.display = 'none';
+        return;
+      }
+    }
+
+    // Graceful local-first fallback: show quick paste box (Google Lens / iOS Live Text)
+    if (elements.bagPasteFallbackBox) {
+      elements.bagPasteFallbackBox.style.display = 'flex';
+      if (elements.bagLabelTextInput) elements.bagLabelTextInput.focus();
+    }
+    setBagScanBanner('Instant on-device OCR not enabled in this browser — paste label text (from Google Lens / Live Text) below to auto-fill!', 'warn');
+  }
+
+  function handleParseManualBagText() {
+    if (!window.BagScanner || !elements.bagLabelTextInput) return;
+    const raw = elements.bagLabelTextInput.value.trim();
+    if (!raw) {
+      showToast('Paste bag label text first ✨');
+      return;
+    }
+    const fields = window.BagScanner.parseBagText(raw);
+    const count = applyBagScanFields(fields);
+    if (count > 0) {
+      elements.bagPasteFallbackBox.style.display = 'none';
+      elements.bagLabelTextInput.value = '';
+    } else {
+      setBagScanBanner('Could not detect fields — try including roaster, origin, or process.', 'warn');
+    }
   }
 
   function applyPlaceAutofill(data, options = {}) {
@@ -1302,6 +1706,7 @@
     if (data.address && (options.overwriteAddress !== false || !elements.placeLocationInput.value.trim())) {
       elements.placeLocationInput.value = data.address;
       flashAutofilledField(elements.placeLocationInput);
+      rememberCityFromAddress(data.address);
       filledFields.push('Address');
     }
 
@@ -1978,11 +2383,16 @@
 
     if (items.length === 0) {
       const hasAnyPlace = allPlaces.length > 0;
+      const activeDesc = [
+        activeContextFilter !== 'all' ? (activeContextFilter === 'fav' ? 'Loved' : activeContextFilter) : '',
+        searchQuery ? `"${searchQuery}"` : ''
+      ].filter(Boolean).join(' + ');
+
       elements.placesGrid.innerHTML = hasAnyPlace ? `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🔍</div>
-          <h3 class="empty-title">No matching places</h3>
-          <p class="empty-desc">Try a different search term or reset your active filters.</p>
+          <h3 class="empty-title">No matches${activeDesc ? ` for ${escapeHtml(activeDesc)}` : ''}</h3>
+          <p class="empty-desc">You have ${allPlaces.length} place${allPlaces.length > 1 ? 's' : ''} saved — clear your filter or search to see them.</p>
           <div class="empty-actions">
             <button class="btn btn-secondary btn-pill" id="emptyResetPlaceFiltersBtn">Reset filters</button>
           </div>
@@ -1991,10 +2401,10 @@
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">☕</div>
           <h3 class="empty-title">Welcome to KohiLog!</h3>
-          <p class="empty-desc">Start your coffee map by logging your first specialty café, or load sample spots to explore.</p>
+          <p class="empty-desc">Start your coffee map by logging your first specialty café, or load sample data to explore.</p>
           <div class="empty-actions">
-            <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Log my first place</button>
-            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesPlaceBtn">✨ Load sample cafés</button>
+            <button class="btn btn-primary btn-pill" id="emptyAddPlaceBtn">+ Log Place</button>
+            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesPlaceBtn">✨ Load sample data</button>
           </div>
         </div>
       `;
@@ -2031,11 +2441,16 @@
 
     if (items.length === 0) {
       const hasAnyBag = allBags.length > 0;
+      const activeDesc = [
+        activeContextFilter !== 'all' ? (activeContextFilter === 'fav' ? 'Loved' : activeContextFilter) : '',
+        searchQuery ? `"${searchQuery}"` : ''
+      ].filter(Boolean).join(' + ');
+
       elements.bagsGrid.innerHTML = hasAnyBag ? `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🔍</div>
-          <h3 class="empty-title">No matching grains</h3>
-          <p class="empty-desc">Try clearing your search or switching back to All.</p>
+          <h3 class="empty-title">No matches${activeDesc ? ` for ${escapeHtml(activeDesc)}` : ''}</h3>
+          <p class="empty-desc">You have ${allBags.length} grain${allBags.length > 1 ? 's' : ''} saved — reset filters to view them all.</p>
           <div class="empty-actions">
             <button class="btn btn-secondary btn-pill" id="emptyResetBagFiltersBtn">Reset filters</button>
           </div>
@@ -2044,10 +2459,10 @@
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🫘</div>
           <h3 class="empty-title">No coffee grains yet</h3>
-          <p class="empty-desc">Snap a coffee bag, track your extraction recipe, or load sample beans to explore.</p>
+          <p class="empty-desc">Snap a coffee bag, track your extraction recipe, or load sample data to explore.</p>
           <div class="empty-actions">
-            <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Log my first grain</button>
-            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesBagBtn">✨ Load sample cafés</button>
+            <button class="btn btn-primary btn-pill" id="emptyAddBagBtn">+ Log Grain</button>
+            <button class="btn btn-secondary btn-pill" id="emptyLoadSamplesBagBtn">✨ Load sample data</button>
           </div>
         </div>
       `;
@@ -2155,14 +2570,20 @@
       : '—';
     if (elements.statsScoreAverage) elements.statsScoreAverage.textContent = avg;
 
-    const ratingBuckets = { '5 ★': 0, '4 ★': 0, '3 ★': 0, '2 ★': 0, '1 ★': 0 };
+    const ratingBuckets = {
+      '5.0 ★': 0,
+      '4.5–4.9 ★': 0,
+      '4.0–4.4 ★': 0,
+      '3.0–3.9 ★': 0,
+      '< 3.0 ★': 0
+    };
     rated.forEach(l => {
-      const r = Math.round(l.rating);
-      if (r >= 5) ratingBuckets['5 ★']++;
-      else if (r === 4) ratingBuckets['4 ★']++;
-      else if (r === 3) ratingBuckets['3 ★']++;
-      else if (r === 2) ratingBuckets['2 ★']++;
-      else ratingBuckets['1 ★']++;
+      const r = l.rating;
+      if (r >= 4.95) ratingBuckets['5.0 ★']++;
+      else if (r >= 4.5) ratingBuckets['4.5–4.9 ★']++;
+      else if (r >= 4.0) ratingBuckets['4.0–4.4 ★']++;
+      else if (r >= 3.0) ratingBuckets['3.0–3.9 ★']++;
+      else ratingBuckets['< 3.0 ★']++;
     });
 
     if (rated.length === 0) {
@@ -2375,8 +2796,8 @@
       elements.detailDrinksBox.style.display = 'none';
     }
 
-    // Taste & Aroma pills: Grain only, and only if actually scored
-    if (isBag && (log.tasteRating != null || log.aromaRating != null)) {
+    // Taste & Aroma pills: show ONLY when actually scored
+    if (log.tasteRating != null || log.aromaRating != null) {
       elements.detailSensoryPillsRow.style.display = 'flex';
       if (elements.detailTastePill) {
         elements.detailTastePill.style.display = log.tasteRating != null ? 'flex' : 'none';
@@ -2423,6 +2844,7 @@
     addPill('Date', formatDate(log.date));
     if (isBag) {
       addPill('Origin', log.origin);
+      addPill('Bought at', log.boughtAt);
       addPill('Process', log.process);
       addPill('Variety', log.variety);
       addPill('Roast Date', formatDate(log.roastDate));
@@ -2433,15 +2855,20 @@
       addPill('Price', `${parseFloat(log.price).toFixed(2)} ${log.currency || '€'}`);
     }
 
-    // Sensory Bars: Grain only, and only show traits that were explicitly set
+    // Sensory Bars: show ONLY traits that were explicitly set (for Grain, or Place if user scored them)
     if (elements.detailFlavorBars) {
-      const profile = isBag ? log.flavorProfile : null;
+      const profile = log.flavorProfile;
       const traits = ['Acidity', 'Sweetness', 'Body', 'Vibe'];
       let anyTraitShown = false;
 
       if (profile) {
         traits.forEach(trait => {
           const val = profile[trait.toLowerCase()];
+          // For Places, vibe is already shown cleanly in meta pills, so only render flavor bars if sensory traits exist
+          if (!isBag && trait === 'Vibe') {
+            if (elements.detailRowVibe) elements.detailRowVibe.style.display = 'none';
+            return;
+          }
           const row = elements[`detailRow${trait}`];
           if (val != null) {
             anyTraitShown = true;
@@ -2453,7 +2880,7 @@
           }
         });
       }
-      elements.detailFlavorBars.style.display = (isBag && anyTraitShown) ? 'block' : 'none';
+      elements.detailFlavorBars.style.display = anyTraitShown ? 'block' : 'none';
       if (elements.detailLabelVibe) elements.detailLabelVibe.textContent = '✨ Finish';
     }
 
@@ -2507,11 +2934,13 @@
     if (elements.placeLngInput) elements.placeLngInput.value = '';
 
     // Progressive disclosure: collapse optional sections cleanly on open
-    if (elements.placeDetailsToggle) elements.placeDetailsToggle.open = false;
     if (elements.grainExtractionToggle) elements.grainExtractionToggle.open = false;
     if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = false;
     if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = false;
     if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'none';
+    if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
+    if (elements.bagScanBanner) elements.bagScanBanner.style.display = 'none';
+    if (elements.bagPasteFallbackBox) elements.bagPasteFallbackBox.style.display = 'none';
 
     hidePlaceSuggestions();
     setAutofillBanner('');
@@ -2549,15 +2978,14 @@
         if (elements.placeLngInput && existingLog.lng != null) elements.placeLngInput.value = existingLog.lng;
         if (existingLog.vibeRating != null) {
           setTouchedSlider(elements.placeVibeInput, elements.placeVibeBadge, existingLog.vibeRating, '/5');
-        }
-        if (existingLog.drinksTasted || existingLog.vibeRating != null) {
-          if (elements.placeDetailsToggle) elements.placeDetailsToggle.open = true;
+          if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = true;
         }
       } else {
         elements.bagNameInput.value = existingLog.name || '';
         elements.bagRoasterInput.value = existingLog.roaster || '';
         elements.bagOriginInput.value = existingLog.origin || '';
-        elements.bagProcessInput.value = existingLog.process || 'Anaerobic Natural';
+        if (elements.bagBoughtAtInput) elements.bagBoughtAtInput.value = existingLog.boughtAt || '';
+        elements.bagProcessInput.value = existingLog.process || '';
         elements.bagVarietyInput.value = existingLog.variety || '';
         elements.bagRoastDateInput.value = existingLog.roastDate || '';
         elements.bagBrewMethodInput.value = existingLog.brewMethod || 'V60 / Pour Over';
@@ -2570,32 +2998,33 @@
         elements.extractTimeInput.value = ext.time || '';
         updateLiveRatio();
 
-        if (existingLog.origin || ext.dose || ext.water || ext.grind) {
+        if (existingLog.process || existingLog.variety || ext.dose || ext.water || ext.grind) {
           if (elements.grainExtractionToggle) elements.grainExtractionToggle.open = true;
         }
+      }
 
-        if (existingLog.tasteRating != null) {
-          setTouchedSlider(elements.ratingTaste, elements.tasteValueBadge, existingLog.tasteRating, '.1');
-        }
-        if (existingLog.aromaRating != null) {
-          setTouchedSlider(elements.ratingAroma, elements.aromaValueBadge, existingLog.aromaRating, '.1');
-        }
-        if (existingLog.tasteRating != null || existingLog.aromaRating != null) {
-          if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'inline';
-        }
+      // Restore optional Taste / Aroma / Sensory profile for both Grain & Place
+      if (existingLog.tasteRating != null) {
+        setTouchedSlider(elements.ratingTaste, elements.tasteValueBadge, existingLog.tasteRating, '.1');
+      }
+      if (existingLog.aromaRating != null) {
+        setTouchedSlider(elements.ratingAroma, elements.aromaValueBadge, existingLog.aromaRating, '.1');
+      }
+      if (existingLog.tasteRating != null || existingLog.aromaRating != null) {
+        if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'inline';
+      }
 
-        const p = existingLog.flavorProfile;
-        if (p) {
-          ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
-            const val = p[trait.toLowerCase()];
-            if (val != null) {
-              setTouchedSlider(elements[`slider${trait}`], elements[`val${trait}`], val, '/5');
-            }
-          });
-        }
-        if (existingLog.tasteRating != null || existingLog.aromaRating != null || p) {
-          if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = true;
-        }
+      const p = existingLog.flavorProfile;
+      if (p) {
+        ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
+          const val = p[trait.toLowerCase()];
+          if (val != null) {
+            setTouchedSlider(elements[`slider${trait}`], elements[`val${trait}`], val, '/5');
+          }
+        });
+      }
+      if (existingLog.tasteRating != null || existingLog.aromaRating != null || p) {
+        if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = true;
       }
 
       elements.dateInput.value = existingLog.date || getTodayDateString();
@@ -2763,16 +3192,21 @@
 
     // Only persist sensory profile if the user actually touched at least one slider
     let flavorProfile = null;
-    if (type === 'bag') {
-      const fp = {};
-      ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
-        const slider = elements[`slider${trait}`];
-        if (slider && slider.dataset.touched === 'true') {
-          fp[trait.toLowerCase()] = parseInt(slider.value, 10);
-        }
-      });
-      if (Object.keys(fp).length > 0) flavorProfile = fp;
-    }
+    const fp = {};
+    ['Acidity', 'Sweetness', 'Body', 'Vibe'].forEach(trait => {
+      const slider = elements[`slider${trait}`];
+      if (slider && slider.dataset.touched === 'true') {
+        fp[trait.toLowerCase()] = parseInt(slider.value, 10);
+      }
+    });
+    if (Object.keys(fp).length > 0) flavorProfile = fp;
+
+    const tasteRating = (elements.ratingTaste && elements.ratingTaste.dataset.touched === 'true')
+      ? parseFloat(elements.ratingTaste.value)
+      : null;
+    const aromaRating = (elements.ratingAroma && elements.ratingAroma.dataset.touched === 'true')
+      ? parseFloat(elements.ratingAroma.value)
+      : null;
 
     const logData = {
       id: editingLogId || (type + '-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4)),
@@ -2782,6 +3216,8 @@
       location: location,
       date: elements.dateInput.value || getTodayDateString(),
       rating: ratingVal,
+      tasteRating: tasteRating,
+      aromaRating: aromaRating,
       price: priceVal,
       currency: elements.currencyInput.value,
       favorite: elements.favoriteCheckbox.checked,
@@ -2803,6 +3239,7 @@
         ? parseInt(elements.placeVibeInput.value, 10)
         : null;
       logData.brewMethod = 'Specialty Coffee';
+      rememberCityFromAddress(location);
 
       const latFromInput = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
       const lngFromInput = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
@@ -2819,6 +3256,7 @@
     } else {
       logData.roaster = roaster;
       logData.origin = elements.bagOriginInput.value.trim();
+      logData.boughtAt = elements.bagBoughtAtInput ? elements.bagBoughtAtInput.value.trim() : '';
       logData.process = elements.bagProcessInput.value;
       logData.variety = elements.bagVarietyInput.value.trim();
       logData.roastDate = elements.bagRoastDateInput.value;
@@ -2830,13 +3268,6 @@
       const grind = elements.extractGrindInput.value.trim();
       const time = elements.extractTimeInput.value.trim();
       const ratio = (dose && water) ? `1:${(water / dose).toFixed(1)}` : '';
-
-      logData.tasteRating = (elements.ratingTaste && elements.ratingTaste.dataset.touched === 'true')
-        ? parseFloat(elements.ratingTaste.value)
-        : null;
-      logData.aromaRating = (elements.ratingAroma && elements.ratingAroma.dataset.touched === 'true')
-        ? parseFloat(elements.ratingAroma.value)
-        : null;
 
       if (dose || water || temp || grind || time) {
         logData.extraction = {
@@ -2867,6 +3298,11 @@
       showToast(type === 'place' ? 'Place logged! ☕✨' : 'Grain logged! 🫘✨');
     } catch (err) {
       console.error('Save error:', err);
+      if (err && err.code === 'QUOTA_EXCEEDED') {
+        if (elements.storageAlertBanner) elements.storageAlertBanner.style.display = 'flex';
+        showToast('⚠️ Local storage full! Export a JSON backup in Backup & Data.');
+        return;
+      }
       const idx = logs.findIndex(l => l.id === logData.id);
       if (idx >= 0) logs[idx] = logData;
       else logs.unshift(logData);
@@ -3439,8 +3875,17 @@
       applyWhiteStickerBorder(cutoutCanvas, 4);
     }
 
-    const cutoutPngDataUrl = cutoutCanvas.toDataURL('image/png');
-    setPreviewPhoto(cutoutPngDataUrl, true);
+    // Prefer lossless/high-quality WebP (preserves alpha transparency at ~70% smaller size than PNG)
+    let cutoutDataUrl = '';
+    try {
+      const webp = cutoutCanvas.toDataURL('image/webp', 0.88);
+      if (webp && webp.startsWith('data:image/webp')) cutoutDataUrl = webp;
+    } catch (e) { /* fallback to PNG */ }
+    if (!cutoutDataUrl) {
+      cutoutDataUrl = cutoutCanvas.toDataURL('image/png');
+    }
+
+    setPreviewPhoto(cutoutDataUrl, true);
     closeModal(elements.cutoutModal);
     showToast('Sticker cutout applied! ✨');
   }

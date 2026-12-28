@@ -1,53 +1,93 @@
-// sample-data.js - Sample Coffee Places and "Mes Cafés" with Extraction Recipes & Taste Ratings
+// sample-data.js - Sample Coffee Places and Grains with Adaptive Bag Label Typography
+
+function buildAdaptiveSvgText(text, options = {}) {
+  const {
+    x = 200,
+    y = 145,
+    maxWidth = 186,
+    baseFontSize = 19,
+    minFontSize = 11,
+    fontFamily = "'Fredoka', sans-serif",
+    fontWeight = '700',
+    fill = '#2D211A'
+  } = options;
+
+  const clean = String(text || '').trim();
+  const estCharWidth = baseFontSize * 0.62;
+  const estWidth = clean.length * estCharWidth;
+  let fontSize = baseFontSize;
+  let lengthAttr = '';
+
+  if (estWidth > maxWidth && clean.length > 0) {
+    fontSize = Math.max(minFontSize, Math.floor((maxWidth / clean.length) / 0.62));
+    if (clean.length * fontSize * 0.62 > maxWidth) {
+      lengthAttr = ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"`;
+    }
+  }
+
+  const escaped = clean
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="${fontFamily}" font-weight="${fontWeight}" font-size="${fontSize}" fill="${fill}"${lengthAttr}>${escaped}</text>`;
+}
 
 function createKawaBagStickerSVG() {
+  const roasterSvg = buildAdaptiveSvgText('KAWA COFFEE', { y: 145, maxWidth: 184, baseFontSize: 19 });
+  const nameSvg = buildAdaptiveSvgText('WORKA SAKARO', { y: 190, maxWidth: 184, baseFontSize: 18, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '800', fill: '#B05B3B' });
+  const originSvg = buildAdaptiveSvgText('ETHIOPIA • YIRGACHEFFE', { y: 210, maxWidth: 184, baseFontSize: 11.5, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '700', fill: '#7E7068' });
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="100%" height="100%">
     <defs>
       <filter id="stickerShadow" x="-10%" y="-10%" width="120%" height="120%">
         <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#2D211A" flood-opacity="0.18" />
       </filter>
+      <clipPath id="kawaLabelClip">
+        <rect x="103" y="116" width="194" height="248" rx="8"/>
+      </clipPath>
     </defs>
     <!-- White Sticker Die-Cut Border -->
-    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z" 
+    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z"
           fill="#FFFFFF" stroke="#2D211A" stroke-width="4" stroke-linejoin="round" filter="url(#stickerShadow)"/>
-    
+
     <!-- Pouch Body (Pastel Sage Green) -->
-    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z" 
+    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z"
           fill="#C8D6AF" stroke="#2D211A" stroke-width="3"/>
-    
+
     <!-- Heat Seal Top Ridges -->
     <line x1="80" y1="58" x2="320" y2="58" stroke="#A9B890" stroke-width="2" stroke-dasharray="3,3"/>
     <line x1="80" y1="68" x2="320" y2="68" stroke="#A9B890" stroke-width="2" stroke-dasharray="3,3"/>
     <rect x="180" y="50" width="40" height="6" rx="3" fill="#A9B890"/>
-    
+
     <!-- Roaster Minimalist Label -->
     <rect x="95" y="110" width="210" height="260" rx="12" fill="#FFFDF8" stroke="#2D211A" stroke-width="3"/>
-    <text x="200" y="145" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="20" fill="#2D211A">KAWA COFFEE</text>
-    <line x1="120" y1="158" x2="280" y2="158" stroke="#2D211A" stroke-width="2"/>
-    
-    <!-- Coffee Name -->
-    <text x="200" y="190" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="18" fill="#B05B3B">WORKA SAKARO</text>
-    <text x="200" y="210" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="12" fill="#7E7068">ÉTHIOPIE • YIRGACHEFFE</text>
-    
-    <!-- Process Pill -->
-    <rect x="135" y="226" width="130" height="24" rx="12" fill="#FDF0EC" stroke="#B05B3B" stroke-width="1.5"/>
-    <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#B05B3B">ANAÉROBIE NATUREL</text>
-    
-    <!-- Flavor Notes -->
-    <rect x="110" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
-    <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍓 Myrtille</text>
-    
-    <rect x="205" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
-    <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🌸 Jasmin</text>
-    
-    <rect x="110" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
-    <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍑 Pêche</text>
-    
-    <rect x="205" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
-    <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍯 Miel</text>
-    
-    <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Paris • 250g Grains</text>
-    
+    <g clip-path="url(#kawaLabelClip)">
+      ${roasterSvg}
+      <line x1="120" y1="158" x2="280" y2="158" stroke="#2D211A" stroke-width="2"/>
+      ${nameSvg}
+      ${originSvg}
+
+      <!-- Process Pill -->
+      <rect x="122" y="226" width="156" height="24" rx="12" fill="#FDF0EC" stroke="#B05B3B" stroke-width="1.5"/>
+      <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10.5" fill="#B05B3B">ANAEROBIC NATURAL</text>
+
+      <!-- Flavor Notes -->
+      <rect x="110" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
+      <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🫐 Blueberry</text>
+
+      <rect x="205" y="265" width="85" height="22" rx="6" fill="#F3EBE1"/>
+      <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🌸 Jasmine</text>
+
+      <rect x="110" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
+      <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍑 Peach</text>
+
+      <rect x="205" y="295" width="85" height="22" rx="6" fill="#F3EBE1"/>
+      <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍯 Honey</text>
+
+      <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Paris • 250g Whole Bean</text>
+    </g>
+
     <!-- Aroma Valve -->
     <circle cx="200" cy="395" r="9" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
     <circle cx="200" cy="395" r="2.5" fill="#2D211A"/>
@@ -56,46 +96,54 @@ function createKawaBagStickerSVG() {
 }
 
 function createDakBagStickerSVG() {
+  const roasterSvg = buildAdaptiveSvgText('DAK COFFEE ROASTERS', { y: 144, maxWidth: 182, baseFontSize: 18, minFontSize: 12 });
+  const nameSvg = buildAdaptiveSvgText('MILKY CAKE', { y: 190, maxWidth: 182, baseFontSize: 20, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '800', fill: '#E56B6F' });
+  const originSvg = buildAdaptiveSvgText('COLOMBIA • HUILA', { y: 210, maxWidth: 182, baseFontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '700', fill: '#7E7068' });
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="100%" height="100%">
     <defs>
       <filter id="stickerShadow2" x="-10%" y="-10%" width="120%" height="120%">
         <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#2D211A" flood-opacity="0.18" />
       </filter>
+      <clipPath id="dakLabelClip">
+        <rect x="103" y="116" width="194" height="248" rx="10"/>
+      </clipPath>
     </defs>
     <!-- White Sticker Die-Cut Border -->
-    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z" 
+    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z"
           fill="#FFFFFF" stroke="#2D211A" stroke-width="4" stroke-linejoin="round" filter="url(#stickerShadow2)"/>
-    
+
     <!-- Pouch Body (Pastel Rose / Peach) -->
-    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z" 
+    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z"
           fill="#FFDFD3" stroke="#2D211A" stroke-width="3"/>
-    
+
     <line x1="80" y1="58" x2="320" y2="58" stroke="#E8BCAD" stroke-width="2" stroke-dasharray="3,3"/>
     <line x1="80" y1="68" x2="320" y2="68" stroke="#E8BCAD" stroke-width="2" stroke-dasharray="3,3"/>
-    
+
     <rect x="95" y="110" width="210" height="260" rx="14" fill="#FFFFFF" stroke="#2D211A" stroke-width="3"/>
-    <text x="200" y="145" text-anchor="middle" font-family="'Fredoka', sans-serif" font-weight="700" font-size="19" fill="#2D211A">DAK COFFEE ROASTERS</text>
-    <line x1="120" y1="156" x2="280" y2="156" stroke="#2D211A" stroke-width="2"/>
-    
-    <text x="200" y="190" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="20" fill="#E56B6F">MILKY CAKE</text>
-    <text x="200" y="210" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="12" fill="#7E7068">COLOMBIE • HUILA</text>
-    
-    <rect x="125" y="226" width="150" height="24" rx="12" fill="#FFF2EB" stroke="#E56B6F" stroke-width="1.5"/>
-    <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#E56B6F">THERMAL SHOCK</text>
-    
-    <rect x="110" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
-    <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍂 Cannelle</text>
-    
-    <rect x="205" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
-    <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍰 Cardamome</text>
-    
-    <rect x="110" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
-    <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">✨ Vanille</text>
-    
-    <rect x="205" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
-    <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🥛 Concentré</text>
-    
-    <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Amsterdam • 250g Filter</text>
+    <g clip-path="url(#dakLabelClip)">
+      ${roasterSvg}
+      <line x1="120" y1="156" x2="280" y2="156" stroke="#2D211A" stroke-width="2"/>
+      ${nameSvg}
+      ${originSvg}
+
+      <rect x="125" y="226" width="150" height="24" rx="12" fill="#FFF2EB" stroke="#E56B6F" stroke-width="1.5"/>
+      <text x="200" y="242" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#E56B6F">THERMAL SHOCK</text>
+
+      <rect x="110" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
+      <text x="152" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🍂 Cinnamon</text>
+
+      <rect x="205" y="265" width="85" height="22" rx="6" fill="#FCECE8"/>
+      <text x="247" y="280" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="9.5" fill="#2D211A">🍰 Cardamom</text>
+
+      <rect x="110" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
+      <text x="152" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">✨ Vanilla</text>
+
+      <rect x="205" y="295" width="85" height="22" rx="6" fill="#FCECE8"/>
+      <text x="247" y="310" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10" fill="#2D211A">🥛 Creamy</text>
+
+      <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">Amsterdam • 250g Filter</text>
+    </g>
     <circle cx="200" cy="395" r="9" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
     <circle cx="200" cy="395" r="2.5" fill="#2D211A"/>
   </svg>`;

@@ -3852,6 +3852,110 @@ button, a, input, select, summary {
   }
 }
 
+/* Photo-first ordering when logging a Grain */
+.coffee-form.is-grain-mode .photo-picker-section {
+  order: -1;
+}
+
+/* Near Me GPS button & Nearby Cafés Quick-Pick */
+.btn-near-me {
+  background-color: #FFF4E6;
+  border-color: var(--border-color);
+  color: var(--text-main);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.btn-near-me:hover:not(:disabled) {
+  background-color: var(--accent-honey-light);
+}
+
+.nearby-cafes-box {
+  background-color: #FFFDF8;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: 2px 2px 0 var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nearby-cafes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.nearby-cafes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nearby-cafe-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.nearby-cafe-item:hover {
+  background-color: #FFF4E6;
+  transform: translateY(-1px);
+}
+
+.nearby-cafe-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.nearby-cafe-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.nearby-cafe-dist {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background-color: #FFFFFF;
+  border: 1.5px solid var(--border-color);
+  border-radius: 99px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Bag Scanner Quick Paste Fallback */
+.bag-paste-fallback {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1.5px dashed var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bag-paste-fallback .form-textarea {
+  font-size: 0.84rem;
+  min-height: 54px;
+}
+
 @media (max-width: 380px) {
   .header-btn-label {
     display: none;

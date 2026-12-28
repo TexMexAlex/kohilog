@@ -88,6 +88,22 @@ class CoffeeDB {
     });
   }
 
+  _wrapStorageError(err) {
+    const isQuota = Boolean(
+      err && (
+        err.name === 'QuotaExceededError' ||
+        err.code === 22 ||
+        /quota/i.test(String(err.message || ''))
+      )
+    );
+    if (isQuota) {
+      const quotaErr = new Error('Local storage quota exceeded. Export a JSON backup and remove older photos.');
+      quotaErr.code = 'QUOTA_EXCEEDED';
+      return quotaErr;
+    }
+    return err || new Error('IndexedDB write failed');
+  }
+
   async save(coffee) {
     await this.initPromise;
     if (!this.db) {
@@ -101,7 +117,8 @@ class CoffeeDB {
       const tx = this.db.transaction([STORE_NAME], 'readwrite');
       const request = tx.objectStore(STORE_NAME).put(coffee);
       request.onsuccess = () => resolve(coffee);
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(this._wrapStorageError(request.error));
+      tx.onabort = () => reject(this._wrapStorageError(tx.error || request.error));
     });
   }
 
@@ -149,7 +166,8 @@ class CoffeeDB {
       const store = tx.objectStore(STORE_NAME);
       coffees.forEach(item => store.put(item));
       tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(this._wrapStorageError(tx.error));
+      tx.onabort = () => reject(this._wrapStorageError(tx.error));
     });
   }
 

@@ -7,14 +7,11 @@
   let logs = [];
   let currentTab = 'places'; // 'places' or 'bags'
   let placesSubMode = 'cards'; // 'cards' or 'map'
-  let mapFilter = 'all'; // 'all' or 'fav'
+  let activeMapCountry = null; // null = all countries, or ISO code like 'FR', 'CH', 'DK'
   let placesMap = null;
   let placesMarkerGroup = null;
-  let bagSubMode = 'gallery'; // 'gallery' or 'ranking'
   let searchQuery = '';
-  let activeContextFilter = 'all';
-  let currentSort = 'rating-desc';
-  let onlyFavorites = false;
+  let isSearchOpen = false;
   let selectedTags = new Set();
   let editingLogId = null;
 
@@ -92,8 +89,14 @@
     totalPlacesBadge: document.getElementById('totalPlacesBadge'),
     totalBagsBadge: document.getElementById('totalBagsBadge'),
     placesViewToggleBtn: document.getElementById('placesViewToggleBtn'),
-    bagsViewToggleBtn: document.getElementById('bagsViewToggleBtn'),
     mascotBtn: document.getElementById('mascotBtn'),
+
+    // Top-Nav Compact Search Overlay
+    openSearchBtn: document.getElementById('openSearchBtn'),
+    headerSearchBar: document.getElementById('headerSearchBar'),
+    closeSearchBtn: document.getElementById('closeSearchBtn'),
+    searchInput: document.getElementById('searchInput'),
+    clearSearchBtn: document.getElementById('clearSearchBtn'),
 
     // Storage Alert
     storageAlertBanner: document.getElementById('storageAlertBanner'),
@@ -102,25 +105,13 @@
     storageUsageText: document.getElementById('storageUsageText'),
     storageUsageBar: document.getElementById('storageUsageBar'),
 
-    // Toolbar
-    filterToolbar: document.getElementById('filterToolbar'),
-    chipsScrollWrap: document.getElementById('chipsScrollWrap'),
-    contextFilterChips: document.getElementById('contextFilterChips'),
-    searchInput: document.getElementById('searchInput'),
-    clearSearchBtn: document.getElementById('clearSearchBtn'),
-    sortSelect: document.getElementById('sortSelect'),
-
     // Views
     placesGrid: document.getElementById('placesGrid'),
     placesMapView: document.getElementById('placesMapView'),
     placesMapLeaflet: document.getElementById('placesMapLeaflet'),
-    btnMapFilterAll: document.getElementById('btnMapFilterAll'),
-    btnMapFilterFav: document.getElementById('btnMapFilterFav'),
+    mapCountryPills: document.getElementById('mapCountryPills'),
     btnMapRecenter: document.getElementById('btnMapRecenter'),
-    mapCountAll: document.getElementById('mapCountAll'),
-    mapCountFav: document.getElementById('mapCountFav'),
     bagsGrid: document.getElementById('bagsGrid'),
-    bagsRankingLeaderboard: document.getElementById('bagsRankingLeaderboard'),
 
     // Stats Drawer
     openStatsBtn: document.getElementById('openStatsBtn'),
@@ -471,39 +462,34 @@
     placesSubMode = mode;
     const isMap = mode === 'map';
     if (elements.placesGrid) elements.placesGrid.style.display = isMap ? 'none' : 'grid';
-    if (elements.placesMapView) elements.placesMapView.style.display = isMap ? 'flex' : 'none';
+    if (elements.placesMapView) elements.placesMapView.style.display = isMap ? 'block' : 'none';
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.classList.toggle('is-alt-view', isMap);
       elements.placesViewToggleBtn.setAttribute('aria-label', isMap ? 'Switch to Cards view' : 'Switch to Map view');
       elements.placesViewToggleBtn.querySelector('.view-toggle-icon').textContent = isMap ? '🗂️' : '🗺️';
       elements.placesViewToggleBtn.querySelector('.view-toggle-text').textContent = isMap ? 'Cards' : 'Map';
     }
-    if (currentTab === 'places') {
-      if (elements.filterToolbar) elements.filterToolbar.style.display = isMap ? 'none' : 'flex';
-      if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = isMap ? 'none' : 'block';
-    }
     if (isMap) initOrUpdatePlacesMap();
     else renderPlaces();
   }
 
-  function setBagsViewMode(mode) {
-    bagSubMode = mode;
-    const isRank = mode === 'ranking';
-    if (elements.bagsGrid) elements.bagsGrid.style.display = isRank ? 'none' : 'grid';
-    if (elements.bagsRankingLeaderboard) elements.bagsRankingLeaderboard.style.display = isRank ? 'flex' : 'none';
-    if (elements.bagsViewToggleBtn) {
-      elements.bagsViewToggleBtn.classList.toggle('is-alt-view', isRank);
-      elements.bagsViewToggleBtn.setAttribute('aria-label', isRank ? 'Switch to Cards view' : 'Switch to Top Ranking view');
-      elements.bagsViewToggleBtn.querySelector('.view-toggle-icon').textContent = isRank ? '🗂️' : '🏆';
-      elements.bagsViewToggleBtn.querySelector('.view-toggle-text').textContent = isRank ? 'Cards' : 'Top';
+  function toggleHeaderSearch(forceState) {
+    isSearchOpen = typeof forceState === 'boolean' ? forceState : !isSearchOpen;
+    if (elements.headerSearchBar) {
+      elements.headerSearchBar.style.display = isSearchOpen ? 'block' : 'none';
     }
-    if (isRank) renderBagsRanking();
-    else renderBags();
+    if (elements.openSearchBtn) {
+      elements.openSearchBtn.classList.toggle('is-active', isSearchOpen);
+      elements.openSearchBtn.classList.toggle('has-query', !isSearchOpen && Boolean(searchQuery));
+      elements.openSearchBtn.setAttribute('aria-expanded', isSearchOpen ? 'true' : 'false');
+    }
+    if (isSearchOpen && elements.searchInput) {
+      setTimeout(() => elements.searchInput.focus(), 40);
+    }
   }
 
   function switchMainTab(tabName) {
     currentTab = tabName;
-    activeContextFilter = 'all';
 
     elements.segTabs.forEach(t => {
       const active = t.dataset.tab === tabName;
@@ -518,20 +504,12 @@
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.style.display = tabName === 'places' ? 'inline-flex' : 'none';
     }
-    if (elements.bagsViewToggleBtn) {
-      elements.bagsViewToggleBtn.style.display = tabName === 'bags' ? 'inline-flex' : 'none';
-    }
     if (elements.searchInput) {
       elements.searchInput.placeholder = tabName === 'places'
-        ? 'Search places, neighborhood, tags...'
+        ? 'Search places, city, tags...'
         : 'Search grains, roaster, origin...';
     }
 
-    const showToolbar = !(tabName === 'places' && placesSubMode === 'map');
-    if (elements.filterToolbar) elements.filterToolbar.style.display = showToolbar ? 'flex' : 'none';
-    if (elements.chipsScrollWrap) elements.chipsScrollWrap.style.display = showToolbar ? 'block' : 'none';
-
-    renderContextFilterChips();
     renderCurrentView();
   }
 
@@ -589,35 +567,28 @@
       });
     });
 
-    // Secondary View Mode Toggle (Cards <-> Map / Rank)
+    // Map View Mode Toggle (Cards <-> Map on Places)
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.addEventListener('click', () => {
         setPlacesViewMode(placesSubMode === 'map' ? 'cards' : 'map');
       });
     }
-    if (elements.bagsViewToggleBtn) {
-      elements.bagsViewToggleBtn.addEventListener('click', () => {
-        setBagsViewMode(bagSubMode === 'ranking' ? 'gallery' : 'ranking');
+
+    if (elements.btnMapRecenter) {
+      elements.btnMapRecenter.addEventListener('click', () => {
+        activeMapCountry = null;
+        renderMapCountryPills();
+        renderPlacesMapMarkers();
       });
     }
 
-    elements.btnMapFilterAll.addEventListener('click', () => {
-      mapFilter = 'all';
-      elements.btnMapFilterAll.classList.add('active');
-      elements.btnMapFilterFav.classList.remove('active');
-      renderPlacesMapMarkers();
-    });
-
-    elements.btnMapFilterFav.addEventListener('click', () => {
-      mapFilter = 'fav';
-      elements.btnMapFilterFav.classList.add('active');
-      elements.btnMapFilterAll.classList.remove('active');
-      renderPlacesMapMarkers();
-    });
-
-    elements.btnMapRecenter.addEventListener('click', () => {
-      recenterPlacesMap();
-    });
+    // Top-Nav Compact Search Overlay
+    if (elements.openSearchBtn) {
+      elements.openSearchBtn.addEventListener('click', () => toggleHeaderSearch());
+    }
+    if (elements.closeSearchBtn) {
+      elements.closeSearchBtn.addEventListener('click', () => toggleHeaderSearch(false));
+    }
 
     // Place Vibe Slider (marks touched on interaction!)
     if (elements.placeVibeInput && elements.placeVibeBadge) {
@@ -628,25 +599,28 @@
       });
     }
 
-    // Search and Sort
-    elements.searchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      elements.clearSearchBtn.style.display = searchQuery ? 'block' : 'none';
-      renderCurrentView();
-    });
+    // Search Input (inside collapsible header bar)
+    if (elements.searchInput) {
+      elements.searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        if (elements.clearSearchBtn) elements.clearSearchBtn.style.display = searchQuery ? 'block' : 'none';
+        if (elements.openSearchBtn) {
+          elements.openSearchBtn.classList.toggle('has-query', !isSearchOpen && Boolean(searchQuery));
+        }
+        renderCurrentView();
+      });
+    }
 
-    elements.clearSearchBtn.addEventListener('click', () => {
-      elements.searchInput.value = '';
-      searchQuery = '';
-      elements.clearSearchBtn.style.display = 'none';
-      renderCurrentView();
-      elements.searchInput.focus();
-    });
-
-    elements.sortSelect.addEventListener('change', (e) => {
-      currentSort = e.target.value;
-      renderCurrentView();
-    });
+    if (elements.clearSearchBtn) {
+      elements.clearSearchBtn.addEventListener('click', () => {
+        elements.searchInput.value = '';
+        searchQuery = '';
+        elements.clearSearchBtn.style.display = 'none';
+        if (elements.openSearchBtn) elements.openSearchBtn.classList.remove('has-query');
+        renderCurrentView();
+        elements.searchInput.focus();
+      });
+    }
 
     // Ratio Auto Calculator
     elements.extractDoseInput.addEventListener('input', updateLiveRatio);
@@ -758,7 +732,10 @@
       }
       if (e.key !== 'Escape') return;
       const openOverlays = document.querySelectorAll('.modal-overlay.is-open');
-      if (openOverlays.length === 0) return;
+      if (openOverlays.length === 0) {
+        if (isSearchOpen) toggleHeaderSearch(false);
+        return;
+      }
       const top = openOverlays[openOverlays.length - 1];
       if (top === elements.cameraModal) stopCamera();
       else if (top === elements.coffeeModal) closeCoffeeModal();
@@ -1039,48 +1016,8 @@
   }
 
   // ==========================================
-  // CONTEXT-AWARE FILTER CHIPS
+  // PRESET TAGS FOR FORM (Places vs Grains)
   // ==========================================
-
-  function renderContextFilterChips() {
-    let chipsData = [];
-
-    if (currentTab === 'places') {
-      chipsData = [
-        { label: 'All', val: 'all' },
-        { label: '❤️ Loved', val: 'fav' },
-        { label: '☀️ Terrace', val: 'Terrace' },
-        { label: '🛋️ Cozy', val: 'Cozy' },
-        { label: '🏷️ Roaster', val: 'Roaster' },
-        { label: '☕ Specialty', val: 'Specialty' }
-      ];
-    } else if (currentTab === 'bags') {
-      chipsData = [
-        { label: 'All', val: 'all' },
-        { label: '❤️ Loved', val: 'fav' },
-        { label: 'Pour Over', val: 'Pour Over' },
-        { label: 'Espresso', val: 'Espresso' },
-        { label: 'Aeropress', val: 'Aeropress' },
-        { label: 'Washed', val: 'Washed' },
-        { label: 'Natural', val: 'Natural' }
-      ];
-    }
-
-    elements.contextFilterChips.innerHTML = chipsData.map(chip => `
-      <button class="chip ${activeContextFilter === chip.val ? 'active' : ''}" data-val="${chip.val}">
-        ${chip.label}
-      </button>
-    `).join('');
-
-    elements.contextFilterChips.querySelectorAll('.chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        elements.contextFilterChips.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        activeContextFilter = btn.dataset.val;
-        renderCurrentView();
-      });
-    });
-  }
 
   function renderPresetTagsForType(type) {
     if (!elements.presetTagsContainer) return;
@@ -2220,10 +2157,122 @@
   }
 
   // ==========================================
+  // DYNAMIC COUNTRY FLAGS FOR MAP FILTER PILLS
+  // ==========================================
+
+  const COUNTRY_CATALOG = [
+    { code: 'FR', flag: '🇫🇷', name: 'France', aliases: ['france', 'francia', 'frankreich'], cities: ['paris', 'lyon', 'marseille', 'bordeaux', 'lille', 'nantes', 'strasbourg', 'toulouse', 'nice', 'montpellier', 'annecy'] },
+    { code: 'CH', flag: '🇨🇭', name: 'Switzerland', aliases: ['switzerland', 'suisse', 'schweiz', 'svizzera'], cities: ['morges', 'lausanne', 'geneva', 'geneve', 'genève', 'zurich', 'zürich', 'bern', 'berne', 'basel', 'bâle', 'nyon', 'vevey', 'montreux', 'fribourg', 'lugano', 'neuchatel', 'neuchâtel'] },
+    { code: 'IT', flag: '🇮🇹', name: 'Italy', aliases: ['italy', 'italia', 'italie'], cities: ['como', 'milan', 'milano', 'rome', 'roma', 'florence', 'firenze', 'turin', 'torino', 'venice', 'venezia', 'bologna', 'naples', 'napoli'] },
+    { code: 'DK', flag: '🇩🇰', name: 'Denmark', aliases: ['denmark', 'danmark', 'danemark'], cities: ['copenhagen', 'københavn', 'kobenhavn', 'aarhus', 'odense'] },
+    { code: 'NL', flag: '🇳🇱', name: 'Netherlands', aliases: ['netherlands', 'holland', 'pays-bas', 'nederland'], cities: ['amsterdam', 'rotterdam', 'utrecht', 'den haag', 'eindhoven'] },
+    { code: 'GB', flag: '🇬🇧', name: 'United Kingdom', aliases: ['united kingdom', 'uk', 'england', 'scotland', 'wales', 'royaume-uni'], cities: ['london', 'edinburgh', 'manchester', 'bristol', 'glasgow', 'oxford', 'cambridge'] },
+    { code: 'DE', flag: '🇩🇪', name: 'Germany', aliases: ['germany', 'deutschland', 'allemagne'], cities: ['berlin', 'munich', 'münchen', 'hamburg', 'frankfurt', 'cologne', 'köln', 'stuttgart'] },
+    { code: 'ES', flag: '🇪🇸', name: 'Spain', aliases: ['spain', 'españa', 'espana', 'espagne'], cities: ['barcelona', 'madrid', 'valencia', 'seville', 'sevilla', 'bilbao', 'malaga', 'san sebastian'] },
+    { code: 'PT', flag: '🇵🇹', name: 'Portugal', aliases: ['portugal'], cities: ['lisbon', 'lisboa', 'porto', 'faro'] },
+    { code: 'BE', flag: '🇧🇪', name: 'Belgium', aliases: ['belgium', 'belgique', 'belgië', 'belgie'], cities: ['brussels', 'bruxelles', 'antwerp', 'antwerpen', 'ghent', 'gent', 'bruges'] },
+    { code: 'AT', flag: '🇦🇹', name: 'Austria', aliases: ['austria', 'österreich', 'osterreich', 'autriche'], cities: ['vienna', 'wien', 'salzburg', 'innsbruck', 'graz'] },
+    { code: 'SE', flag: '🇸🇪', name: 'Sweden', aliases: ['sweden', 'sverige', 'suède', 'suede'], cities: ['stockholm', 'gothenburg', 'göteborg', 'malmö', 'malmo'] },
+    { code: 'NO', flag: '🇳🇴', name: 'Norway', aliases: ['norway', 'norge', 'norvège', 'norvege'], cities: ['oslo', 'bergen', 'trondheim'] },
+    { code: 'JP', flag: '🇯🇵', name: 'Japan', aliases: ['japan', 'japon', 'nippon'], cities: ['tokyo', 'kyoto', 'osaka', 'fukuoka', 'sapporo', 'yokohama', 'shibuya', 'shinjuku'] },
+    { code: 'US', flag: '🇺🇸', name: 'United States', aliases: ['united states', 'usa', 'us', 'états-unis', 'etats-unis'], cities: ['new york', 'san francisco', 'los angeles', 'seattle', 'portland', 'chicago', 'austin', 'boston', 'miami'] },
+    { code: 'CA', flag: '🇨🇦', name: 'Canada', aliases: ['canada'], cities: ['montreal', 'montréal', 'toronto', 'vancouver', 'ottawa', 'quebec'] },
+    { code: 'AU', flag: '🇦🇺', name: 'Australia', aliases: ['australia', 'australie'], cities: ['melbourne', 'sydney', 'brisbane', 'perth'] },
+    { code: 'KR', flag: '🇰🇷', name: 'South Korea', aliases: ['south korea', 'korea', 'corée'], cities: ['seoul', 'busan', 'jeju'] },
+    { code: 'IE', flag: '🇮🇪', name: 'Ireland', aliases: ['ireland', 'irlande'], cities: ['dublin', 'cork', 'galway'] },
+    { code: 'CZ', flag: '🇨🇿', name: 'Czechia', aliases: ['czechia', 'czech republic', 'tchéquie'], cities: ['prague', 'praha', 'brno'] },
+    { code: 'PL', flag: '🇵🇱', name: 'Poland', aliases: ['poland', 'polska', 'pologne'], cities: ['warsaw', 'krakow', 'kraków', 'gdansk'] },
+    { code: 'GR', flag: '🇬🇷', name: 'Greece', aliases: ['greece', 'grèce', 'grece'], cities: ['athens', 'thessaloniki'] }
+  ];
+
+  function resolvePlaceCountry(place) {
+    if (!place) return null;
+    const rawCountry = (place.country || '').trim().toLowerCase();
+    const rawCity = (place.city || '').trim().toLowerCase();
+    const rawLoc = (place.location || '').trim().toLowerCase();
+    const haystack = `${rawCountry} ${rawCity} ${rawLoc}`;
+
+    for (const c of COUNTRY_CATALOG) {
+      if (rawCountry && c.aliases.some(a => rawCountry === a || rawCountry.includes(a))) return c;
+    }
+    for (const c of COUNTRY_CATALOG) {
+      if (c.aliases.some(a => new RegExp(`\\b${a}\\b`, 'i').test(haystack))) return c;
+      if (c.cities.some(city => new RegExp(`\\b${city}\\b`, 'i').test(haystack))) return c;
+    }
+
+    // Coarse geographic fallback for common European regions if coordinates exist without country string
+    const lat = Number(place.lat);
+    const lng = Number(place.lng);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      if (lat >= 45.82 && lat <= 47.81 && lng >= 5.95 && lng <= 10.49) return COUNTRY_CATALOG.find(c => c.code === 'CH');
+      if (lat >= 54.5 && lat <= 57.8 && lng >= 8.0 && lng <= 15.2) return COUNTRY_CATALOG.find(c => c.code === 'DK');
+      if (lat >= 41.3 && lat <= 51.1 && lng >= -5.2 && lng <= 9.6) return COUNTRY_CATALOG.find(c => c.code === 'FR');
+      if (lat >= 36.6 && lat <= 47.1 && lng >= 6.6 && lng <= 18.6) return COUNTRY_CATALOG.find(c => c.code === 'IT');
+    }
+    return null;
+  }
+
+  function getMapCountryCounts(allPlaces) {
+    const map = new Map();
+    allPlaces.forEach(place => {
+      const hasCoords = Boolean(
+        (place.lat != null && place.lng != null) ||
+        (place.mapsUrl && window.MapsUrlParser && (window.MapsUrlParser.parse(place.mapsUrl) || {}).lat != null)
+      );
+      if (!hasCoords) return;
+      const info = resolvePlaceCountry(place);
+      if (!info) return;
+      const existing = map.get(info.code);
+      if (existing) existing.count += 1;
+      else map.set(info.code, { code: info.code, flag: info.flag, name: info.name, count: 1 });
+    });
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
+
+  function renderMapCountryPills() {
+    const container = elements.mapCountryPills;
+    if (!container) return;
+
+    const allPlaces = logs.filter(l => l.entryType === 'place');
+    const countries = getMapCountryCounts(allPlaces);
+
+    // If active country no longer has places, reset cleanly
+    if (activeMapCountry && !countries.some(c => c.code === activeMapCountry)) {
+      activeMapCountry = null;
+    }
+
+    if (countries.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = countries.map(c => `
+      <button type="button"
+        class="btn-map-pill ${activeMapCountry === c.code ? 'active' : ''}"
+        data-country-code="${c.code}"
+        title="${escapeHtml(c.name)}"
+        aria-label="Filter map by ${escapeHtml(c.name)} (${c.count} ${c.count === 1 ? 'place' : 'places'})"
+        aria-pressed="${activeMapCountry === c.code ? 'true' : 'false'}">
+        ${c.flag} ${c.count}
+      </button>
+    `).join('');
+
+    container.querySelectorAll('[data-country-code]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.countryCode;
+        activeMapCountry = activeMapCountry === code ? null : code;
+        renderMapCountryPills();
+        renderPlacesMapMarkers();
+      });
+    });
+  }
+
+  // ==========================================
   // LEAFLET INTERACTIVE MAP (OpenStreetMap — Free, No API Key!)
   // ==========================================
 
   function initOrUpdatePlacesMap() {
+    renderMapCountryPills();
     if (typeof L === 'undefined') {
       console.warn('Leaflet not loaded yet');
       return;
@@ -2231,10 +2280,13 @@
 
     if (!placesMap) {
       placesMap = L.map('placesMapLeaflet', {
-        zoomControl: true,
+        zoomControl: false,
         scrollWheelZoom: true,
         tap: true
       }).setView([48.865, 2.345], 13);
+
+      // Position zoom control at bottom-left so floating top country pills stay unobstructed
+      L.control.zoom({ position: 'bottomleft' }).addTo(placesMap);
 
       // Standard OpenStreetMap tiles: 100% free, zero API key required,
       // styled with a warm cream pastel filter in CSS (.leaflet-tile-pane)
@@ -2245,6 +2297,8 @@
 
       placesMarkerGroup = L.layerGroup().addTo(placesMap);
     }
+
+    renderMapCountryPills();
 
     setTimeout(() => {
       if (placesMap) {
@@ -2258,14 +2312,15 @@
     if (!placesMap || !placesMarkerGroup) return;
 
     placesMarkerGroup.clearLayers();
+    renderMapCountryPills();
 
     const allPlaces = logs.filter(l => l.entryType === 'place');
-    const favPlaces = allPlaces.filter(l => l.favorite);
-
-    if (elements.mapCountAll) elements.mapCountAll.textContent = allPlaces.length;
-    if (elements.mapCountFav) elements.mapCountFav.textContent = favPlaces.length;
-
-    const placesToShow = mapFilter === 'fav' ? favPlaces : allPlaces;
+    const placesToShow = activeMapCountry
+      ? allPlaces.filter(p => {
+          const info = resolvePlaceCountry(p);
+          return info && info.code === activeMapCountry;
+        })
+      : allPlaces;
     const validLatLngs = [];
 
     placesToShow.forEach(place => {
@@ -2344,24 +2399,7 @@
 
     if (validLatLngs.length > 0) {
       const bounds = L.latLngBounds(validLatLngs);
-      placesMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 15 });
-    } else {
-      placesMap.setView([48.865, 2.345], 13);
-    }
-  }
-
-  function recenterPlacesMap() {
-    if (!placesMap) return;
-    const allPlaces = logs.filter(l => l.entryType === 'place');
-    const validLatLngs = [];
-    allPlaces.forEach(p => {
-      let lat = p.lat || (extractCoordinatesFromMapsUrl(p.mapsUrl) || {}).lat;
-      let lng = p.lng || (extractCoordinatesFromMapsUrl(p.mapsUrl) || {}).lng;
-      if (lat && lng) validLatLngs.push([lat, lng]);
-    });
-
-    if (validLatLngs.length > 0) {
-      placesMap.fitBounds(L.latLngBounds(validLatLngs), { padding: [50, 50], maxZoom: 15 });
+      placesMap.fitBounds(bounds, { paddingTopLeft: [36, 68], paddingBottomRight: [36, 36], maxZoom: 15 });
     } else {
       placesMap.setView([48.865, 2.345], 13);
     }
@@ -2373,7 +2411,6 @@
 
   function renderAll() {
     renderBadgeCounts();
-    renderContextFilterChips();
     renderCurrentView();
   }
 
@@ -2381,8 +2418,7 @@
     if (currentTab === 'places') {
       renderPlaces();
     } else if (currentTab === 'bags') {
-      if (bagSubMode === 'ranking') renderBagsRanking();
-      else renderBags();
+      renderBags();
     }
   }
 
@@ -2403,51 +2439,19 @@
       filtered = filtered.filter(l => l.entryType === 'bag');
     }
 
-    // Context filter chip
-    if (activeContextFilter === 'fav') {
-      filtered = filtered.filter(l => l.favorite);
-    } else if (activeContextFilter !== 'all') {
-      const term = activeContextFilter.toLowerCase();
-      filtered = filtered.filter(l => {
-        const m = (l.brewMethod || '').toLowerCase();
-        const p = (l.process || '').toLowerCase();
-        const tags = (l.tags || []).join(' ').toLowerCase();
-        // Match both English and legacy French tags cleanly
-        if (term === 'terrace') return tags.includes('terrace') || tags.includes('terrasse');
-        if (term === 'roaster') return tags.includes('roaster') || tags.includes('torréfacteur');
-        if (term === 'washed') return p.includes('washed') || p.includes('lavé');
-        if (term === 'natural') return p.includes('natural') || p.includes('naturel');
-        return m.includes(term) || p.includes(term) || tags.includes(term);
-      });
-    }
-
-    // Search Query
+    // Search Query (from top-nav compact search overlay)
     if (searchQuery) {
       filtered = filtered.filter(l => {
         const haystack = [
-          l.name, l.cafeName, l.roaster, l.location, l.origin, l.notes, ...(l.tags || [])
+          l.name, l.cafeName, l.roaster, l.location, l.city, l.country, l.origin, l.notes, ...(l.tags || [])
         ].filter(Boolean).join(' ').toLowerCase();
         return haystack.includes(searchQuery);
       });
     }
 
-    // Favorites Only
-    if (onlyFavorites) {
-      filtered = filtered.filter(l => l.favorite);
-    }
-
-    // Sorting
+    // Clean default sort: top rated, then newest
     filtered.sort((a, b) => {
-      switch (currentSort) {
-        case 'rating-desc':
-          return (b.rating || 0) - (a.rating || 0) || new Date(b.date) - new Date(a.date);
-        case 'date-desc':
-          return new Date(b.date) - new Date(a.date);
-        case 'name-asc':
-          return (a.name || '').localeCompare(b.name || '');
-        default:
-          return 0;
-      }
+      return (b.rating || 0) - (a.rating || 0) || new Date(b.date) - new Date(a.date);
     });
 
     return filtered;
@@ -2456,9 +2460,6 @@
   // View 1: Places
   function renderPlaces() {
     const allPlaces = logs.filter(l => l.entryType === 'place');
-    const favPlaces = allPlaces.filter(l => l.favorite);
-    if (elements.mapCountAll) elements.mapCountAll.textContent = allPlaces.length;
-    if (elements.mapCountFav) elements.mapCountFav.textContent = favPlaces.length;
 
     if (placesSubMode === 'map') {
       renderPlacesMapMarkers();
@@ -2470,18 +2471,14 @@
 
     if (items.length === 0) {
       const hasAnyPlace = allPlaces.length > 0;
-      const activeDesc = [
-        activeContextFilter !== 'all' ? (activeContextFilter === 'fav' ? 'Loved' : activeContextFilter) : '',
-        searchQuery ? `"${searchQuery}"` : ''
-      ].filter(Boolean).join(' + ');
 
       elements.placesGrid.innerHTML = hasAnyPlace ? `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🔍</div>
-          <h3 class="empty-title">No matches${activeDesc ? ` for ${escapeHtml(activeDesc)}` : ''}</h3>
-          <p class="empty-desc">You have ${allPlaces.length} place${allPlaces.length > 1 ? 's' : ''} saved — clear your filter or search to see them.</p>
+          <h3 class="empty-title">No matches${searchQuery ? ` for "${escapeHtml(searchQuery)}"` : ''}</h3>
+          <p class="empty-desc">You have ${allPlaces.length} place${allPlaces.length > 1 ? 's' : ''} saved — clear your search to see them all.</p>
           <div class="empty-actions">
-            <button class="btn btn-secondary btn-pill" id="emptyResetPlaceFiltersBtn">Reset filters</button>
+            <button class="btn btn-secondary btn-pill" id="emptyResetPlaceFiltersBtn">Clear search</button>
           </div>
         </div>
       ` : `
@@ -2513,33 +2510,30 @@
 
   function resetSearchAndFilters() {
     searchQuery = '';
-    activeContextFilter = 'all';
     if (elements.searchInput) elements.searchInput.value = '';
     if (elements.clearSearchBtn) elements.clearSearchBtn.style.display = 'none';
-    renderContextFilterChips();
+    if (elements.openSearchBtn) elements.openSearchBtn.classList.remove('has-query');
     renderCurrentView();
   }
 
-  // View 2A: Grains Cards
+  // View 2: Grains Dynamic 2-Column Bento Grid
+  // 1 item -> full width | Even (2,4,6...) -> 2-col | Odd (3,5,7...) -> 2-col with first item spanning full width
   function renderBags() {
     const allBags = logs.filter(l => l.entryType === 'bag');
     const items = getFilteredAndSortedLogs().filter(l => l.entryType === 'bag');
     elements.bagsGrid.innerHTML = '';
+    elements.bagsGrid.classList.remove('is-single', 'is-odd');
 
     if (items.length === 0) {
       const hasAnyBag = allBags.length > 0;
-      const activeDesc = [
-        activeContextFilter !== 'all' ? (activeContextFilter === 'fav' ? 'Loved' : activeContextFilter) : '',
-        searchQuery ? `"${searchQuery}"` : ''
-      ].filter(Boolean).join(' + ');
 
       elements.bagsGrid.innerHTML = hasAnyBag ? `
         <div class="empty-state" style="grid-column: 1 / -1;">
           <div class="empty-mascot">🔍</div>
-          <h3 class="empty-title">No matches${activeDesc ? ` for ${escapeHtml(activeDesc)}` : ''}</h3>
-          <p class="empty-desc">You have ${allBags.length} grain${allBags.length > 1 ? 's' : ''} saved — reset filters to view them all.</p>
+          <h3 class="empty-title">No matches${searchQuery ? ` for "${escapeHtml(searchQuery)}"` : ''}</h3>
+          <p class="empty-desc">You have ${allBags.length} grain${allBags.length > 1 ? 's' : ''} saved — clear your search to view them all.</p>
           <div class="empty-actions">
-            <button class="btn btn-secondary btn-pill" id="emptyResetBagFiltersBtn">Reset filters</button>
+            <button class="btn btn-secondary btn-pill" id="emptyResetBagFiltersBtn">Clear search</button>
           </div>
         </div>
       ` : `
@@ -2560,6 +2554,12 @@
       const resetBtn = document.getElementById('emptyResetBagFiltersBtn');
       if (resetBtn) resetBtn.addEventListener('click', resetSearchAndFilters);
       return;
+    }
+
+    if (items.length === 1) {
+      elements.bagsGrid.classList.add('is-single');
+    } else if (items.length % 2 === 1) {
+      elements.bagsGrid.classList.add('is-odd');
     }
 
     items.forEach((bag, idx) => {

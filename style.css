@@ -4502,6 +4502,279 @@ button, a, input, select, summary {
   }
 }
 
+/* ==========================================================================
+   v7: Simplified Icon-Only Header, Search Overlay, Floating Map Pills & Grains Bento Grid
+   ========================================================================== */
+
+.btn-header-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: var(--border);
+  background-color: var(--card-bg);
+  box-shadow: 2px 2px 0px var(--border-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.12s ease;
+  flex-shrink: 0;
+}
+
+.btn-header-icon:hover {
+  background-color: var(--bg-subtle);
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0px var(--border-color);
+}
+
+.btn-header-icon:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--border-color);
+}
+
+.btn-header-icon.is-active {
+  background-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-header-icon.has-query::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  border: 2px solid var(--bg);
+}
+
+/* Compact Collapsible Header Search Overlay */
+.header-search-bar {
+  padding: 8px 0 4px;
+  animation: fadeSlideDown 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.header-search-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-search-close {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+/* Floating Overlay Controls Directly Inside Map Container */
+.places-map-container {
+  margin-top: 14px;
+}
+
+.map-stage-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: var(--border);
+  box-shadow: var(--shadow-flat);
+}
+
+.map-stage-wrapper .leaflet-map-element {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.map-floating-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 650;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.map-country-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  padding: 2px 2px 4px;
+  min-width: 0;
+}
+
+.map-country-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.map-floating-overlay .btn-map-pill {
+  pointer-events: auto;
+  background-color: rgba(255, 253, 248, 0.96);
+  border: 2px solid var(--border-color);
+  box-shadow: 2px 2px 0px var(--border-color);
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.map-floating-overlay .btn-map-pill.active {
+  background-color: var(--border-color);
+  color: #FFFFFF;
+}
+
+.map-floating-overlay .btn-map-recenter {
+  background-color: var(--accent-honey-light);
+  color: var(--text-main);
+}
+
+/* Dynamic 2-Column Bento Grid for Grains */
+.bags-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.bags-collection-grid.is-single {
+  grid-template-columns: 1fr;
+  max-width: 520px;
+}
+
+.bags-collection-grid.is-odd .bag-card:first-child {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  align-items: stretch;
+}
+
+.bags-collection-grid.is-odd .bag-card:first-child .bag-sticker-stage {
+  height: 100%;
+  min-height: 196px;
+  border-bottom: none;
+  border-right: var(--border);
+}
+
+.bags-collection-grid.is-odd .bag-card:first-child .bag-card-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 18px;
+  gap: 6px;
+}
+
+.bags-collection-grid.is-odd .bag-card:first-child .bag-coffee-title {
+  font-size: 1.25rem;
+  white-space: normal;
+}
+
+@media (max-width: 768px) {
+  .btn-header-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .map-stage-wrapper {
+    border-radius: var(--radius-lg);
+  }
+
+  .map-stage-wrapper .leaflet-map-element {
+    height: calc(100dvh - 165px);
+    min-height: 440px;
+    max-height: 680px;
+  }
+
+  /* Keep dynamic 2-column Bento Grid on mobile too! */
+  .bags-collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .bags-collection-grid.is-single {
+    grid-template-columns: 1fr !important;
+  }
+
+  .bags-collection-grid .bag-sticker-stage {
+    height: 162px;
+    padding: 10px 8px;
+  }
+
+  .bags-collection-grid .bag-sticker-img {
+    max-height: 100%;
+    max-width: 100%;
+    width: auto;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .bags-collection-grid .bag-card-content {
+    padding: 10px 10px 12px;
+    gap: 3px;
+  }
+
+  .bags-collection-grid .bag-roaster-name {
+    font-size: 0.68rem;
+  }
+
+  .bags-collection-grid .bag-coffee-title {
+    font-size: 0.92rem;
+  }
+
+  .bags-collection-grid .bag-meta-line {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bags-collection-grid.is-odd .bag-card:first-child {
+    grid-template-columns: 45% 1fr;
+  }
+
+  .bags-collection-grid.is-odd .bag-card:first-child .bag-sticker-stage {
+    height: 100%;
+    min-height: 164px;
+  }
+
+  .bags-collection-grid.is-odd .bag-card:first-child .bag-card-content {
+    padding: 12px 14px;
+  }
+
+  .bags-collection-grid.is-odd .bag-card:first-child .bag-coffee-title {
+    font-size: 1.08rem;
+  }
+
+  .bags-collection-grid.is-odd .bag-card:first-child .bag-meta-line {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 380px) {
   .header-btn-label {
     display: none;

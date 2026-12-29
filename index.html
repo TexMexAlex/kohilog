@@ -63,18 +63,30 @@
         </div>
 
         <div class="header-actions">
-          <button type="button" id="installPwaBtn" class="btn btn-secondary btn-pill btn-header-pill btn-install-pwa" style="display: none;" title="Install KohiLog app" aria-label="Install KohiLog app">
+          <button type="button" id="installPwaBtn" class="btn-header-icon btn-install-pwa" style="display: none;" title="Install KohiLog app" aria-label="Install KohiLog app">
             <span aria-hidden="true">📲</span>
-            <span class="header-btn-label">Install</span>
           </button>
-          <button type="button" id="openStatsBtn" class="btn btn-secondary btn-pill btn-header-pill" title="Coffee Stats" aria-label="Open Coffee Stats">
+          <button type="button" id="openSearchBtn" class="btn-header-icon" title="Search" aria-label="Search places and grains" aria-expanded="false" aria-controls="headerSearchBar">
+            <span aria-hidden="true">🔍</span>
+          </button>
+          <button type="button" id="openStatsBtn" class="btn-header-icon" title="Coffee Stats" aria-label="Open coffee stats">
             <span aria-hidden="true">📊</span>
-            <span class="header-btn-label">Stats</span>
           </button>
-          <button type="button" id="openDataModalBtn" class="btn btn-secondary btn-pill btn-header-pill" title="Backup & Data" aria-label="Open Backup and Data">
+          <button type="button" id="openDataModalBtn" class="btn-header-icon" title="Backup & Data" aria-label="Backup and data">
             <span aria-hidden="true">💾</span>
-            <span class="header-btn-label">Backup</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Compact Collapsible Search Overlay (toggled from top nav 🔍 icon) -->
+      <div id="headerSearchBar" class="header-search-bar" style="display: none;" role="search">
+        <div class="container header-search-inner">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search places, neighborhood, tags..." autocomplete="off" aria-label="Search entries">
+            <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search" aria-label="Clear search" style="display: none;">&times;</button>
+          </div>
+          <button type="button" id="closeSearchBtn" class="btn btn-secondary btn-xs header-search-close" aria-label="Close search">Done</button>
         </div>
       </div>
     </header>
@@ -87,7 +99,7 @@
         <button type="button" id="openBackupFromAlertBtn" class="btn btn-secondary btn-xs">Backup</button>
       </div>
 
-      <!-- Row 1: Primary Collection Switch (Places | Grains) + Secondary View Mode Toggle -->
+      <!-- Primary Collection Switch (Places | Grains) + Map Toggle on Places -->
       <section class="primary-switch-row">
         <div class="segmented-control" role="tablist" aria-label="Collection">
           <button type="button" class="seg-tab active" data-tab="places" role="tab" aria-selected="true">
@@ -102,65 +114,33 @@
           </button>
         </div>
 
-        <!-- Secondary View Mode Toggle (clearly separated from Filters) -->
         <button type="button" class="view-mode-toggle" id="placesViewToggleBtn" title="Switch between Cards and Map view" aria-label="Switch to Map view">
           <span class="view-toggle-icon" aria-hidden="true">🗺️</span>
           <span class="view-toggle-text">Map</span>
         </button>
-
-        <button type="button" class="view-mode-toggle" id="bagsViewToggleBtn" style="display: none;" title="Switch between Cards and Top Ranking view" aria-label="Switch to Top Ranking view">
-          <span class="view-toggle-icon" aria-hidden="true">🏆</span>
-          <span class="view-toggle-text">Top</span>
-        </button>
       </section>
 
-      <!-- Row 2: Search + Sort (cleanly separated from View Mode) -->
-      <section class="filter-toolbar" id="filterToolbar">
-        <div class="search-box">
-          <span class="search-icon" aria-hidden="true">🔍</span>
-          <input type="text" id="searchInput" placeholder="Search places, neighborhood, tags..." autocomplete="off" aria-label="Search entries">
-          <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search" aria-label="Clear search" style="display: none;">&times;</button>
-        </div>
-
-        <select id="sortSelect" class="custom-select" aria-label="Sort entries">
-          <option value="rating-desc">★ Top rated</option>
-          <option value="date-desc">🕒 Newest</option>
-          <option value="name-asc">🔤 A–Z</option>
-        </select>
-      </section>
-
-      <!-- Row 3: Context-Aware Filter Chips (includes Loved ❤️ — no redundant isolated heart!) -->
-      <div class="chips-scroll-wrap" id="chipsScrollWrap">
-        <div class="brew-filter-chips" id="contextFilterChips" role="group" aria-label="Filters"></div>
-      </div>
-
-      <!-- VIEW 1: PLACES (CARDS & INTERACTIVE MAP) -->
+      <!-- VIEW 1: PLACES (CARDS & FULL-BLEED INTERACTIVE MAP WITH FLOATING CONTROLS) -->
       <section id="view-places" class="view-section active">
         <div id="placesGrid" class="places-grid"></div>
 
         <!-- Interactive OpenStreetMap (100% Free — No API Key Required) -->
         <div id="placesMapView" class="places-map-container" style="display: none;">
-          <div class="map-controls-toolbar">
-            <div class="map-filter-group" role="group" aria-label="Map filter">
-              <button type="button" class="btn-map-pill active" id="btnMapFilterAll">
-                All (<span id="mapCountAll">0</span>)
-              </button>
-              <button type="button" class="btn-map-pill" id="btnMapFilterFav">
-                ❤️ Loved (<span id="mapCountFav">0</span>)
+          <div class="map-stage-wrapper">
+            <div class="map-floating-overlay" role="toolbar" aria-label="Map country filters and fit">
+              <div id="mapCountryPills" class="map-country-pills" role="group" aria-label="Filter map by country"></div>
+              <button type="button" class="btn-map-pill btn-map-recenter" id="btnMapRecenter" title="Fit all pins" aria-label="Fit all pins on map">
+                📍 Fit
               </button>
             </div>
-            <button type="button" class="btn-map-pill btn-map-recenter" id="btnMapRecenter" title="Fit all pins" aria-label="Fit all pins on map">
-              📍 Fit
-            </button>
+            <div id="placesMapLeaflet" class="leaflet-map-element"></div>
           </div>
-          <div id="placesMapLeaflet" class="leaflet-map-element"></div>
         </div>
       </section>
 
-      <!-- VIEW 2: GRAINS (CARDS & RANKING) -->
+      <!-- VIEW 2: GRAINS (DYNAMIC 2-COLUMN BENTO GRID) -->
       <section id="view-bags" class="view-section">
         <div id="bagsGrid" class="bags-collection-grid"></div>
-        <div id="bagsRankingLeaderboard" class="ranking-leaderboard" style="display: none;"></div>
       </section>
     </main>
 

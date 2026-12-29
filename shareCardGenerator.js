@@ -341,12 +341,12 @@
     ctx.strokeStyle = PALETTE.border;
     ctx.stroke();
 
-    // 3. Cover Photo Area (top 54% of card)
-    const photoPad = 24;
+    // 3. Cover Photo Area (hero proportion — eliminates bottom dead space)
+    const photoPad = 28;
     const photoX = cardX + photoPad;
     const photoY = cardY + photoPad;
     const photoW = cardW - photoPad * 2;
-    const photoH = 650;
+    const photoH = 710;
     const photoRadius = 28;
 
     // Determine first valid cover photo (ignoring empty/null)
@@ -422,37 +422,40 @@
       ctx.fillText('❤️', fx + 28, fy + 30);
     }
 
-    // 4. Content Section
-    const contentX = cardX + 44;
-    const contentW = cardW - 88;
-    let cursorY = photoY + photoH + 54;
+    // 4. Content Section (exact top-baseline vertical rhythm — no squished title or odd gaps!)
+    const contentX = cardX + 36;
+    const contentW = cardW - 72;
+    let cursorY = photoY + photoH + 38;
 
     // 4A. Café Name (max 2 lines with clean ellipsis)
-    ctx.font = '700 58px Fredoka, -apple-system, sans-serif';
+    ctx.font = '700 56px Fredoka, -apple-system, sans-serif';
     ctx.fillStyle = PALETTE.textMain;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
+    ctx.textBaseline = 'top';
+    const titleLineHeight = 64;
     const titleLines = wrapLinesWithEllipsis(s => ctx.measureText(s).width, place.name || 'Coffee Place', contentW, 2);
     titleLines.forEach((line, idx) => {
-      ctx.fillText(line, contentX, cursorY + idx * 68);
+      ctx.fillText(line, contentX, cursorY + idx * titleLineHeight);
     });
-    cursorY += titleLines.length * 68 + 12;
+    cursorY += titleLines.length * titleLineHeight;
 
-    // 4B. Location (City / Country or address)
+    // 4B. Location (tight, cohesive 14px gap below café name)
     const locSubtitle = formatLocationSubtitle(place);
     if (locSubtitle) {
+      cursorY += 14;
       ctx.font = '600 30px "Plus Jakarta Sans", -apple-system, sans-serif';
       ctx.fillStyle = PALETTE.textMuted;
+      ctx.textBaseline = 'top';
       const locLine = truncateSingleLine(s => ctx.measureText(s).width, `📍 ${locSubtitle}`, contentW);
-      ctx.fillText(locLine, contentX, cursorY + 20);
-      cursorY += 54;
+      ctx.fillText(locLine, contentX, cursorY);
+      cursorY += 36;
     }
 
-    // 4C. My Order (only if filled!)
+    // 4C. My Order (only if filled — balanced 28px gap above, 22px below)
     const orderText = String(place.drinksTasted || '').trim();
     if (orderText) {
-      cursorY += 12;
-      const boxH = 74;
+      cursorY += 28;
+      const boxH = 72;
       drawRoundedRect(ctx, contentX, cursorY, contentW, boxH, 20);
       ctx.fillStyle = PALETTE.honeyLight;
       ctx.fill();
@@ -465,10 +468,10 @@
       ctx.textBaseline = 'middle';
       const orderLine = truncateSingleLine(s => ctx.measureText(s).width, `☕  ${orderText}`, contentW - 44);
       ctx.fillText(orderLine, contentX + 22, cursorY + boxH / 2 + 1);
-      ctx.textBaseline = 'alphabetic';
-      cursorY += boxH + 24;
+      ctx.textBaseline = 'top';
+      cursorY += boxH + 22;
     } else {
-      cursorY += 18;
+      cursorY += 26;
     }
 
     // 4D. Tags (balanced pills with +N overflow)
@@ -484,7 +487,6 @@
         const label = pills[i].startsWith('+') ? pills[i] : `#${pills[i]}`;
         const pw = ctx.measureText(label).width + 34;
         if (pillX + pw > maxPillRight && pillX > contentX) {
-          // If remaining pills wouldn't fit on this single clean row, replace with +N if room
           const remaining = pills.length - i;
           const plusLabel = `+${remaining}`;
           const plusW = ctx.measureText(plusLabel).width + 30;
@@ -514,31 +516,33 @@
         ctx.fillText(label, pillX + 17, cursorY + pillH / 2 + 1);
         pillX += pw + pillGap;
       }
-      ctx.textBaseline = 'alphabetic';
     }
 
     // 5. Discreet Editorial Footer Signature ("KohiLog" + Visit Date)
-    const footerY = cardY + cardH - 48;
+    const footerDividerY = cardY + cardH - 92;
+    const footerTextY = cardY + cardH - 46;
     ctx.beginPath();
-    ctx.moveTo(contentX, footerY - 38);
-    ctx.lineTo(contentX + contentW, footerY - 38);
+    ctx.moveTo(contentX, footerDividerY);
+    ctx.lineTo(contentX + contentW, footerDividerY);
     ctx.strokeStyle = '#E6DDD3';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
+    ctx.textBaseline = 'middle';
     ctx.font = '700 28px Fredoka, -apple-system, sans-serif';
     ctx.fillStyle = PALETTE.textMain;
     ctx.textAlign = 'left';
-    ctx.fillText('☕ KohiLog', contentX, footerY);
+    ctx.fillText('☕ KohiLog', contentX, footerTextY);
 
     const dateLabel = formatVisitDate(place.date);
     if (dateLabel) {
       ctx.font = '600 24px "Plus Jakarta Sans", -apple-system, sans-serif';
       ctx.fillStyle = PALETTE.textMuted;
       ctx.textAlign = 'right';
-      ctx.fillText(dateLabel, contentX + contentW, footerY);
+      ctx.fillText(dateLabel, contentX + contentW, footerTextY);
       ctx.textAlign = 'left';
     }
+    ctx.textBaseline = 'alphabetic';
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     const objectUrl = blob && typeof URL !== 'undefined' ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');

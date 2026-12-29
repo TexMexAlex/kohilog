@@ -1,6 +1,6 @@
 // service-worker.js - KohiLog PWA Offline Cache & Fast Load
-const CACHE_NAME = 'kohilog-pwa-v6';
-const RUNTIME_CACHE = 'kohilog-runtime-v6';
+const CACHE_NAME = 'kohilog-pwa-v7';
+const RUNTIME_CACHE = 'kohilog-runtime-v7';
 
 const APP_SHELL_ASSETS = [
   './',

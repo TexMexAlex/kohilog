@@ -205,6 +205,21 @@ function createCafePlaceDreaminSVG() {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
+function createCafeCupTableSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+    <rect width="400" height="300" fill="#F9F1E4" rx="16"/>
+    <ellipse cx="200" cy="215" rx="135" ry="42" fill="#FFFFFF" stroke="#2D211A" stroke-width="3"/>
+    <rect x="135" y="105" width="76" height="90" rx="16" fill="#B8D4B8" stroke="#2D211A" stroke-width="3"/>
+    <ellipse cx="173" cy="108" rx="38" ry="10" fill="#81B29A" stroke="#2D211A" stroke-width="3"/>
+    <rect x="167" y="65" width="8" height="45" rx="4" fill="#E07A5F" stroke="#2D211A" stroke-width="2" transform="rotate(12 171 88)"/>
+    <circle cx="252" cy="182" r="34" fill="#FDF0EC" stroke="#2D211A" stroke-width="3"/>
+    <path d="M 238,180 Q 252,162 266,180 Q 252,196 238,180 Z" fill="#D49A6A" stroke="#2D211A" stroke-width="2.5"/>
+    <circle cx="247" cy="179" r="2" fill="#2D211A"/>
+    <circle cx="257" cy="179" r="2" fill="#2D211A"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
 const SAMPLE_COFFEES = [
   // 1. GRAIN (Rank #1) - Kawa Coffee Worka Sakaro
   {
@@ -303,6 +318,10 @@ const SAMPLE_COFFEES = [
     name: 'Café Kitsuné — Palais Royal',
     cafeName: 'Café Kitsuné',
     location: '51 Galerie de Montpensier, 75001 Paris',
+    city: 'Paris',
+    country: 'France',
+    locationSource: 'maps_url',
+    locationPrecision: 'exact',
     mapsUrl: 'https://www.google.com/maps/place/Caf%C3%A9+Kitsun%C3%A9+Palais+Royal/@48.865362,2.337197,17z',
     lat: 48.865362,
     lng: 2.337197,
@@ -320,6 +339,7 @@ const SAMPLE_COFFEES = [
     },
     favorite: true,
     photo: createCafePlaceKitsuneSVG(),
+    photos: [createCafePlaceKitsuneSVG(), createCafeCupTableSVG()],
     isCutout: false
   },
 

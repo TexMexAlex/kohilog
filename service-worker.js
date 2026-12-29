@@ -1,6 +1,6 @@
 // service-worker.js - KohiLog PWA Offline Cache & Fast Load
-const CACHE_NAME = 'kohilog-pwa-v5';
-const RUNTIME_CACHE = 'kohilog-runtime-v5';
+const CACHE_NAME = 'kohilog-pwa-v6';
+const RUNTIME_CACHE = 'kohilog-runtime-v6';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -8,6 +8,11 @@ const APP_SHELL_ASSETS = [
   './style.css',
   './app.js',
   './db.js',
+  './exifService.js',
+  './mapsUrlParser.js',
+  './osmService.js',
+  './locationResolver.js',
+  './shareCardGenerator.js',
   './bagScanner.js',
   './sample-data.js',
   './manifest.json',
@@ -47,6 +52,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.includes('/api/') ||
     url.hostname.includes('photon.komoot.io') ||
+    url.hostname.includes('overpass-api.de') ||
     url.hostname.includes('nominatim.openstreetmap.org')
   ) {
     return;
@@ -73,6 +79,7 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com') ||
     url.hostname.includes('unpkg.com') ||
+    url.hostname.includes('cdn.jsdelivr.net') ||
     url.hostname.includes('tile.openstreetmap.org');
 
   if (isCacheableExternal) {

@@ -66,13 +66,68 @@ class CoffeeDB {
     });
   }
 
+  /**
+   * Soft backwards-compatible migration for existing entries.
+   * Ensures city, country, locationSource, locationPrecision, externalId, and ordered photos[] exist.
+   */
+  migrateEntry(raw) {
+    if (!raw || typeof raw !== 'object') return raw;
+    const entry = Object.assign({}, raw);
+
+    // 1. Ordered deduplicated photos[] (photos[0] is always the cover photo!)
+    const photoList = [];
+    const seenPhotos = new Set();
+    const addPhoto = (src) => {
+      if (typeof src === 'string' && src.trim() && !seenPhotos.has(src)) {
+        seenPhotos.add(src);
+        photoList.push(src);
+      }
+    };
+    if (Array.isArray(entry.photos)) {
+      entry.photos.forEach(addPhoto);
+    }
+    if (entry.photo) addPhoto(entry.photo);
+    entry.photos = photoList;
+    if (photoList.length > 0 && !entry.photo) {
+      entry.photo = photoList[0];
+    }
+
+    // 2. Place-specific structured location metadata
+    if (entry.entryType === 'place') {
+      if (!entry.city && entry.location) {
+        const parts = String(entry.location).split(',').map(p => p.trim()).filter(Boolean);
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const clean = parts[i].replace(/^\d{4,6}\s+/, '').trim();
+          if (clean && !/^(france|switzerland|suisse|schweiz|uk|usa|germany|italy|spain|netherlands|belgium|japan)$/i.test(clean)) {
+            entry.city = clean;
+            break;
+          }
+        }
+      }
+      if (entry.city == null) entry.city = '';
+      if (entry.country == null) entry.country = '';
+
+      if (!entry.locationSource) {
+        if (entry.mapsUrl) entry.locationSource = 'maps_url';
+        else entry.locationSource = 'manual';
+      }
+      if (!entry.locationPrecision) {
+        if (entry.lat != null && entry.lng != null) entry.locationPrecision = 'exact';
+        else if (entry.city) entry.locationPrecision = 'city_center';
+        else entry.locationPrecision = 'approx';
+      }
+    }
+
+    return entry;
+  }
+
   async getAll() {
     await this.initPromise;
-    if (!this.db) return [...(this.memoryFallback || [])];
+    if (!this.db) return (this.memoryFallback || []).map(item => this.migrateEntry(item));
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction([STORE_NAME], 'readonly');
       const request = tx.objectStore(STORE_NAME).getAll();
-      request.onsuccess = () => resolve(request.result || []);
+      request.onsuccess = () => resolve((request.result || []).map(item => this.migrateEntry(item)));
       request.onerror = () => reject(request.error);
     });
   }

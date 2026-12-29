@@ -21,6 +21,7 @@
   // Form State
   let currentEntryType = 'place'; // 'place' or 'bag'
   let isCurrentPhotoCutout = false;
+  let formPhotos = []; // Ordered deduplicated photos[] for current entry (index 0 = cover!)
   let placeSearchTimeout = null;
   let mapsExtractTimeout = null;
   let currentPlaceSuggestions = [];
@@ -28,10 +29,20 @@
   let isMapsUrlAutoFilled = false;
   let lastResolvedMapsUrl = '';
   let activeSearchController = null;
-  let userGeoLocation = null; // { lat, lng } cached from Near me GPS
+  let activeLocateController = null;
+  let pendingPlaceSuggestion = null;
+  let pendingAlternatives = [];
+  let miniPinMap = null;
+  let miniPinMarker = null;
+  let userGeoLocation = null; // { lat, lng } cached from EXIF / GPS
   let lastKnownCity = (function () {
     try { return localStorage.getItem('kohilog_last_city') || ''; } catch (e) { return ''; }
   })();
+
+  // Carousel, Lightbox & Share Card State
+  let activeDetailPhotos = [];
+  let activeCarouselIndex = 0;
+  let activeShareResult = null;
 
   // Cutout Studio State
   let cutoutCanvas = null;
@@ -137,7 +148,7 @@
     entryTypeInput: document.getElementById('entryTypeInput'),
     entryId: document.getElementById('entryId'),
 
-    // Place Fields
+    // Place Fields & Progressive Discovery
     fieldsSectionPlace: document.getElementById('fieldsSectionPlace'),
     mapsUrlInput: document.getElementById('mapsUrlInput'),
     parseMapsUrlBtn: document.getElementById('parseMapsUrlBtn'),
@@ -147,7 +158,23 @@
     placeSuggestionsDropdown: document.getElementById('placeSuggestionsDropdown'),
     placeAutofillBanner: document.getElementById('placeAutofillBanner'),
     placeAutofillText: document.getElementById('placeAutofillText'),
+    placeLocatingCard: document.getElementById('placeLocatingCard'),
+    placeLocatingText: document.getElementById('placeLocatingText'),
+    cancelLocatingBtn: document.getElementById('cancelLocatingBtn'),
+    placeConfirmCard: document.getElementById('placeConfirmCard'),
+    confirmSourcePill: document.getElementById('confirmSourcePill'),
+    confirmNewBadge: document.getElementById('confirmNewBadge'),
+    confirmPlaceName: document.getElementById('confirmPlaceName'),
+    confirmPlaceMeta: document.getElementById('confirmPlaceMeta'),
+    confirmPlaceYesBtn: document.getElementById('confirmPlaceYesBtn'),
+    confirmPlaceOtherBtn: document.getElementById('confirmPlaceOtherBtn'),
+    placePickerWrap: document.getElementById('placePickerWrap'),
     nearMeBtn: document.getElementById('nearMeBtn'),
+    togglePinAdjustBtn: document.getElementById('togglePinAdjustBtn'),
+    miniPinMapWrap: document.getElementById('miniPinMapWrap'),
+    miniPinLeaflet: document.getElementById('miniPinLeaflet'),
+    closeMiniPinBtn: document.getElementById('closeMiniPinBtn'),
+    placePrecisionPill: document.getElementById('placePrecisionPill'),
     nearbyCafesBox: document.getElementById('nearbyCafesBox'),
     nearbyCafesTitle: document.getElementById('nearbyCafesTitle'),
     nearbyCafesList: document.getElementById('nearbyCafesList'),
@@ -162,6 +189,11 @@
     mapsLinkFieldWrap: document.getElementById('mapsLinkFieldWrap'),
     placeLatInput: document.getElementById('placeLatInput'),
     placeLngInput: document.getElementById('placeLngInput'),
+    placeCityInput: document.getElementById('placeCityInput'),
+    placeCountryInput: document.getElementById('placeCountryInput'),
+    placeLocationSourceInput: document.getElementById('placeLocationSourceInput'),
+    placeLocationPrecisionInput: document.getElementById('placeLocationPrecisionInput'),
+    placeExternalIdInput: document.getElementById('placeExternalIdInput'),
     placeLocationInput: document.getElementById('placeLocationInput'),
     placeDrinksInput: document.getElementById('placeDrinksInput'),
     placeVibeInput: document.getElementById('placeVibeInput'),
@@ -205,6 +237,9 @@
     openCutoutStudioBtn: document.getElementById('openCutoutStudioBtn'),
     doodlePhotoBtn: document.getElementById('doodlePhotoBtn'),
     removePhotoBtn: document.getElementById('removePhotoBtn'),
+    placePhotosStrip: document.getElementById('placePhotosStrip'),
+    exifDateBanner: document.getElementById('exifDateBanner'),
+    exifDateBannerText: document.getElementById('exifDateBannerText'),
     photoDataUrl: document.getElementById('photoDataUrl'),
     isCutoutInput: document.getElementById('isCutoutInput'),
 
@@ -265,8 +300,29 @@
     detailSubBadge: document.getElementById('detailSubBadge'),
     detailRating: document.getElementById('detailRating'),
     detailPhotoWrapper: document.getElementById('detailPhotoWrapper'),
+    detailCarouselTrack: document.getElementById('detailCarouselTrack'),
+    carouselPrevBtn: document.getElementById('carouselPrevBtn'),
+    carouselNextBtn: document.getElementById('carouselNextBtn'),
+    carouselCounterBadge: document.getElementById('carouselCounterBadge'),
+    carouselDots: document.getElementById('carouselDots'),
     detailPhoto: document.getElementById('detailPhoto'),
     detailFavToggleBtn: document.getElementById('detailFavToggleBtn'),
+    sharePlaceBtn: document.getElementById('sharePlaceBtn'),
+
+    // Lightbox & Share Card Modals
+    photoLightboxModal: document.getElementById('photoLightboxModal'),
+    closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+    lightboxPrevBtn: document.getElementById('lightboxPrevBtn'),
+    lightboxNextBtn: document.getElementById('lightboxNextBtn'),
+    lightboxImg: document.getElementById('lightboxImg'),
+    lightboxCounter: document.getElementById('lightboxCounter'),
+    shareCardModal: document.getElementById('shareCardModal'),
+    closeShareCardModalBtn: document.getElementById('closeShareCardModalBtn'),
+    shareCardLoading: document.getElementById('shareCardLoading'),
+    shareCardPreviewImg: document.getElementById('shareCardPreviewImg'),
+    shareNativeBtn: document.getElementById('shareNativeBtn'),
+    downloadSharePngBtn: document.getElementById('downloadSharePngBtn'),
+    copySharePngBtn: document.getElementById('copySharePngBtn'),
     detailName: document.getElementById('detailName'),
     detailCafeRow: document.getElementById('detailCafeRow'),
     detailCafe: document.getElementById('detailCafe'),
@@ -660,6 +716,7 @@
         if (e.target === overlay) {
           if (overlay === elements.cameraModal) stopCamera();
           else if (overlay === elements.coffeeModal) closeCoffeeModal();
+          else if (overlay === elements.shareCardModal) closeShareCardModal();
           else closeModal(overlay);
         }
       });
@@ -693,14 +750,19 @@
       }
     });
 
-    // Escape key closes top open modal
+    // Escape key & Lightbox keyboard navigation
     document.addEventListener('keydown', (e) => {
+      if (elements.photoLightboxModal && elements.photoLightboxModal.classList.contains('is-open')) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); return; }
+      }
       if (e.key !== 'Escape') return;
       const openOverlays = document.querySelectorAll('.modal-overlay.is-open');
       if (openOverlays.length === 0) return;
       const top = openOverlays[openOverlays.length - 1];
       if (top === elements.cameraModal) stopCamera();
       else if (top === elements.coffeeModal) closeCoffeeModal();
+      else if (top === elements.shareCardModal) closeShareCardModal();
       else closeModal(top);
     });
 
@@ -762,14 +824,70 @@
       elements.searchMapsBtn.addEventListener('click', openGoogleMapsSearch);
     }
 
-    // Near Me GPS Quick-Pick
+    // Place Discovery Confirmation Card, Detect GPS & Mini Pin Adjuster
     if (elements.nearMeBtn) {
-      elements.nearMeBtn.addEventListener('click', handleNearMeGeolocation);
+      elements.nearMeBtn.addEventListener('click', () => runPlaceDiscoveryCascade({ allowGps: true, interactive: true }));
+    }
+    if (elements.cancelLocatingBtn) {
+      elements.cancelLocatingBtn.addEventListener('click', cancelPlaceDiscovery);
+    }
+    if (elements.confirmPlaceYesBtn) {
+      elements.confirmPlaceYesBtn.addEventListener('click', acceptPendingPlaceSuggestion);
+    }
+    if (elements.confirmPlaceOtherBtn) {
+      elements.confirmPlaceOtherBtn.addEventListener('click', revealAlternativePlacePicker);
+    }
+    if (elements.togglePinAdjustBtn) {
+      elements.togglePinAdjustBtn.addEventListener('click', toggleMiniPinAdjuster);
+    }
+    if (elements.closeMiniPinBtn) {
+      elements.closeMiniPinBtn.addEventListener('click', () => {
+        if (elements.miniPinMapWrap) elements.miniPinMapWrap.style.display = 'none';
+      });
     }
     if (elements.closeNearbyCafesBtn) {
       elements.closeNearbyCafesBtn.addEventListener('click', () => {
         if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
       });
+    }
+
+    // Carousel, Lightbox & Share PNG Card
+    if (elements.carouselPrevBtn) {
+      elements.carouselPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); scrollDetailCarouselBy(-1); });
+    }
+    if (elements.carouselNextBtn) {
+      elements.carouselNextBtn.addEventListener('click', (e) => { e.stopPropagation(); scrollDetailCarouselBy(1); });
+    }
+    if (elements.detailCarouselTrack) {
+      elements.detailCarouselTrack.addEventListener('scroll', syncCarouselIndicatorsFromScroll, { passive: true });
+      elements.detailCarouselTrack.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); scrollDetailCarouselBy(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); scrollDetailCarouselBy(-1); }
+      });
+      // Prevent horizontal carousel swipes from triggering parent modal/drawer swipe gestures
+      elements.detailCarouselTrack.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      elements.detailCarouselTrack.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
+    }
+    if (elements.closeLightboxBtn) {
+      elements.closeLightboxBtn.addEventListener('click', () => closeModal(elements.photoLightboxModal));
+    }
+    if (elements.lightboxPrevBtn) {
+      elements.lightboxPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepLightbox(-1); });
+    }
+    if (elements.lightboxNextBtn) {
+      elements.lightboxNextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepLightbox(1); });
+    }
+    if (elements.sharePlaceBtn) {
+      elements.sharePlaceBtn.addEventListener('click', openShareCardModal);
+    }
+    if (elements.closeShareCardModalBtn) {
+      elements.closeShareCardModalBtn.addEventListener('click', closeShareCardModal);
+    }
+    if (elements.shareNativeBtn) {
+      elements.shareNativeBtn.addEventListener('click', executeNativeSharePng);
+    }
+    if (elements.copySharePngBtn) {
+      elements.copySharePngBtn.addEventListener('click', executeCopySharePng);
     }
 
     // Grain Bag Label Scanner
@@ -1296,295 +1414,274 @@
   }
 
   async function searchPlacesByName(query, signal) {
-    const trimmed = (query || '').trim();
-    if (trimmed.length < 2) return [];
+    if (!window.OsmService) return [];
+    return window.OsmService.searchPhoton(query, {
+      lat: userGeoLocation ? userGeoLocation.lat : null,
+      lng: userGeoLocation ? userGeoLocation.lng : null,
+      lastKnownCity,
+      limit: 6,
+      signal
+    });
+  }
 
-    const results = [];
-    const seen = new Set();
+  // ---- Flow C: Progressive 5-Level Place Discovery Cascade ----
+  function formatSourceBadge(source) {
+    switch (source) {
+      case 'cache': return '🏠 Visited before';
+      case 'exif': return '📷 From photo';
+      case 'gps': return '📍 Current location';
+      case 'maps_url': return '🗺️ Maps link';
+      case 'search': return '🔍 Search';
+      default: return '✏️ Manual';
+    }
+  }
 
-    const pushUnique = (rawItem) => {
-      const item = normalizePlaceResult(rawItem);
-      if (!item.name) return;
-      const key = `${normalizeSearchToken(item.name)}|${item.lat ? item.lat.toFixed(3) : ''}|${item.lng ? item.lng.toFixed(3) : ''}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      results.push(item);
-    };
+  function updatePlacePrecisionUI() {
+    if (!elements.placePrecisionPill) return;
+    const lat = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
+    const lng = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
+    const precision = elements.placeLocationPrecisionInput ? elements.placeLocationPrecisionInput.value : 'approx';
+    const hasCoords = !isNaN(lat) && !isNaN(lng);
 
-    const parsePhotonFeatures = (data) => {
-      if (!data || !Array.isArray(data.features)) return;
-      data.features.forEach(feat => {
-        const p = feat.properties || {};
-        const coords = (feat.geometry && feat.geometry.coordinates) || [];
-        const name = p.name || p.street || '';
-        if (!name) return;
-
-        const osmVal = (p.osm_value || '').toLowerCase();
-        const osmKey = (p.osm_key || '').toLowerCase();
-        const isCafe = ['cafe', 'coffee', 'bakery', 'tea', 'fast_food', 'restaurant', 'bar', 'roaster'].includes(osmVal)
-          || /coffee|caf[ée]|roast|espresso|torr[ée]fact/i.test(name);
-        let category = 'Place';
-        if (osmVal === 'cafe' || osmVal === 'coffee') category = 'Café';
-        else if (osmVal === 'bakery') category = 'Bakery / Café';
-        else if (osmVal === 'restaurant') category = 'Restaurant';
-        else if (osmKey === 'shop') category = 'Shop';
-
-        const tags = [];
-        if (isCafe) tags.push('Specialty');
-        if (p.district) tags.push(p.district);
-        else if (p.city) tags.push(p.city);
-
-        pushUnique({
-          name,
-          address: formatPhotonAddress(p),
-          lat: coords[1],
-          lng: coords[0],
-          category,
-          isCafe,
-          tags
-        });
-      });
-    };
-
-    const parseNominatimItems = (items) => {
-      if (!Array.isArray(items)) return;
-      items.forEach(n => {
-        const addr = n.address || {};
-        const extra = n.extratags || {};
-        const name = n.name || (n.display_name || '').split(',')[0];
-        const isCafe = ['cafe', 'coffee', 'bakery', 'tea', 'bar', 'roaster'].includes(n.type)
-          || /coffee|caf[ée]|roast|espresso/i.test(name);
-        const tags = [];
-        if (isCafe) tags.push('Specialty');
-        if (extra.outdoor_seating === 'yes') tags.push('Terrace');
-        if (extra.internet_access === 'wlan' || extra.internet_access === 'yes') tags.push('Cozy');
-        const area = addr.neighbourhood || addr.suburb || addr.city || addr.town;
-        if (area) tags.push(area);
-
-        pushUnique({
-          name,
-          address: formatNominatimAddress(addr, n.display_name),
-          lat: parseFloat(n.lat),
-          lng: parseFloat(n.lon),
-          category: isCafe ? 'Café' : (n.type || 'Place'),
-          isCafe,
-          tags
-        });
-      });
-    };
-
-    // Geo-bias params when user tapped Near Me or we have a reference point
-    const photonGeoParams = userGeoLocation
-      ? `&lat=${userGeoLocation.lat.toFixed(5)}&lon=${userGeoLocation.lng.toFixed(5)}`
-      : '';
-    const nomGeoParams = userGeoLocation
-      ? `&viewbox=${(userGeoLocation.lng - 0.35).toFixed(4)},${(userGeoLocation.lat + 0.25).toFixed(4)},${(userGeoLocation.lng + 0.35).toFixed(4)},${(userGeoLocation.lat - 0.25).toFixed(4)}&bounded=0`
-      : '';
-
-    const runPhoton = async (q) => {
-      const cafeUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&osm_tag=amenity:cafe&limit=5${photonGeoParams}`;
-      const genUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${photonGeoParams}`;
-      const [cafeRes, genRes] = await Promise.allSettled([
-        fetch(cafeUrl, { signal }).then(r => (r.ok ? r.json() : null)),
-        fetch(genUrl, { signal }).then(r => (r.ok ? r.json() : null))
-      ]);
-      if (cafeRes.status === 'fulfilled' && cafeRes.value) parsePhotonFeatures(cafeRes.value);
-      if (genRes.status === 'fulfilled' && genRes.value) parsePhotonFeatures(genRes.value);
-    };
-
-    const runNominatim = async (q) => {
-      const nomUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&addressdetails=1&extratags=1&limit=5${nomGeoParams}`;
-      const resp = await fetch(nomUrl, { signal, headers: { 'Accept': 'application/json' } });
-      if (resp.ok) parseNominatimItems(await resp.json());
-    };
-
-    const variants = buildSearchQueryVariants(trimmed);
-    const hasCityInQuery = /,/.test(trimmed) || trimmed.split(/\s+/).length >= 3;
-
-    try {
-      // 1. Primary query across Photon (café + general)
-      await runPhoton(variants[0]);
-
-      // 2. If few results or hyphenated query like "Ko-Lab", try normalized variants + Nominatim in parallel!
-      if (results.length < 3) {
-        const extraPromises = [runNominatim(variants[0])];
-        variants.slice(1, 3).forEach(v => {
-          extraPromises.push(runPhoton(v));
-          extraPromises.push(runNominatim(v));
-        });
-        // If user has a recent city (e.g. Morges, Paris) and didn't include one yet, try biased fallback!
-        if (!hasCityInQuery && lastKnownCity && !trimmed.toLowerCase().includes(lastKnownCity.toLowerCase())) {
-          extraPromises.push(runPhoton(`${variants[0]} ${lastKnownCity}`));
-          extraPromises.push(runNominatim(`${variants[0]} ${lastKnownCity}`));
-        }
-        await Promise.allSettled(extraPromises);
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return [];
+    if (elements.togglePinAdjustBtn) {
+      elements.togglePinAdjustBtn.style.display = hasCoords ? 'inline-flex' : 'none';
     }
 
-    // Rank: cafés first, then fuzzy normalized match quality, then proximity to userGeoLocation
-    const normQ = normalizeSearchToken(trimmed);
-    const scoreItem = (item) => {
-      let score = item.isCafe ? 40 : 0;
-      const normName = normalizeSearchToken(item.name);
-      if (normName === normQ) score += 50;
-      else if (normName.startsWith(normQ) || normName.includes(normQ)) score += 30;
-      else if (normQ.split(' ').every(tok => normName.includes(tok))) score += 20;
-      if (userGeoLocation && item.lat != null && item.lng != null) {
-        const distKm = haversineMeters(userGeoLocation.lat, userGeoLocation.lng, item.lat, item.lng) / 1000;
-        score += Math.max(0, 25 - distKm * 0.4);
-      }
-      return score;
-    };
-
-    results.sort((a, b) => scoreItem(b) - scoreItem(a));
-    return results.slice(0, 6);
+    if (hasCoords && precision === 'exact') {
+      elements.placePrecisionPill.textContent = '✓ Exact pin';
+      elements.placePrecisionPill.classList.add('is-exact');
+      elements.placePrecisionPill.style.display = 'inline-block';
+    } else if (hasCoords && precision === 'city_center') {
+      elements.placePrecisionPill.textContent = '~ City center';
+      elements.placePrecisionPill.classList.remove('is-exact');
+      elements.placePrecisionPill.style.display = 'inline-block';
+    } else if (elements.placeNameInput && elements.placeNameInput.value.trim()) {
+      elements.placePrecisionPill.textContent = 'To refine';
+      elements.placePrecisionPill.classList.remove('is-exact');
+      elements.placePrecisionPill.style.display = 'inline-block';
+    } else {
+      elements.placePrecisionPill.style.display = 'none';
+    }
   }
 
-  // ---- Flow C: 📍 Near Me GPS + Overpass Nearby Cafés ----
-  async function fetchNearbyCafesOverpass(lat, lng, radiusMeters = 160) {
-    const query = `[out:json][timeout:8];(node["amenity"="cafe"](around:${radiusMeters},${lat},${lng});way["amenity"="cafe"](around:${radiusMeters},${lat},${lng});node["shop"="coffee"](around:${radiusMeters},${lat},${lng});node["craft"="roaster"](around:${radiusMeters},${lat},${lng}););out center 12;`;
-    const resp = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(query)}`
-    });
-    if (!resp.ok) return [];
-    const data = await resp.json();
-    if (!data || !Array.isArray(data.elements)) return [];
-
-    const places = [];
-    const seen = new Set();
-    data.elements.forEach(el => {
-      const tags = el.tags || {};
-      const name = tags.name || tags.brand || '';
-      if (!name) return;
-      const pLat = el.lat != null ? el.lat : (el.center && el.center.lat);
-      const pLng = el.lon != null ? el.lon : (el.center && el.center.lon);
-      if (pLat == null || pLng == null) return;
-
-      const key = normalizeSearchToken(name);
-      if (seen.has(key)) return;
-      seen.add(key);
-
-      const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ').trim();
-      const city = [tags['addr:postcode'], tags['addr:city']].filter(Boolean).join(' ').trim();
-      const addr = [street, city].filter(Boolean).join(', ');
-      const extraTags = ['Specialty'];
-      if (tags.outdoor_seating === 'yes') extraTags.push('Terrace');
-      if (tags.internet_access === 'wlan' || tags.internet_access === 'yes') extraTags.push('Wi-Fi');
-      if (tags.craft === 'roaster' || /roast|torr[ée]fact/i.test(name)) extraTags.push('Roaster');
-
-      places.push({
-        name,
-        address: addr,
-        lat: pLat,
-        lng: pLng,
-        distance: haversineMeters(lat, lng, pLat, pLng),
-        tags: extraTags
-      });
-    });
-
-    places.sort((a, b) => a.distance - b.distance);
-    return places.slice(0, 6);
+  function cancelPlaceDiscovery() {
+    if (activeLocateController) {
+      activeLocateController.abort();
+      activeLocateController = null;
+    }
+    if (elements.placeLocatingCard) elements.placeLocatingCard.style.display = 'none';
+    if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
   }
 
-  async function handleNearMeGeolocation() {
-    if (!navigator.geolocation) {
-      showToast('Geolocation is not supported in this browser 📍');
+  function showPlaceConfirmationCard(candidate, alternatives = []) {
+    pendingPlaceSuggestion = candidate;
+    pendingAlternatives = alternatives || [];
+
+    if (!elements.placeConfirmCard || !candidate) return;
+
+    const distText = candidate.distance != null && window.OsmService
+      ? `${window.OsmService.formatDistance(candidate.distance)} away`
+      : '';
+    const cityText = candidate.city || (candidate.address ? candidate.address.split(',').slice(-1)[0].trim() : '');
+    const metaParts = [cityText, distText].filter(Boolean);
+
+    elements.confirmSourcePill.textContent = formatSourceBadge(candidate.locationSource);
+    elements.confirmPlaceName.textContent = candidate.name || 'Nearby Café';
+    elements.confirmPlaceMeta.textContent = metaParts.join(' · ') || candidate.address || 'Specialty Coffee';
+
+    // "First time" subtle touch
+    const ft = candidate.firstTimeMeta || (window.LocationResolver
+      ? window.LocationResolver.computeFirstTimeMeta(candidate, logs)
+      : null);
+
+    if (ft && ft.isNewPlace) {
+      elements.confirmNewBadge.textContent = ft.city
+        ? `✨ New spot · #${ft.nextCityNumber} in ${ft.city}`
+        : '✨ New spot';
+      elements.confirmNewBadge.style.display = 'inline-block';
+    } else if (candidate.isRevisit) {
+      elements.confirmNewBadge.textContent = '☕ Saved spot';
+      elements.confirmNewBadge.style.display = 'inline-block';
+    } else {
+      elements.confirmNewBadge.style.display = 'none';
+    }
+
+    elements.placeConfirmCard.style.display = 'flex';
+    if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'none';
+  }
+
+  function acceptPendingPlaceSuggestion() {
+    if (!pendingPlaceSuggestion) return;
+    const item = pendingPlaceSuggestion;
+    applyPlaceAutofill(item, {
+      overwriteName: true,
+      overwriteAddress: true,
+      setMapsUrl: true
+    });
+    if (elements.placeConfirmCard) elements.placeConfirmCard.style.display = 'none';
+    if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
+    if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
+    pendingPlaceSuggestion = null;
+  }
+
+  function revealAlternativePlacePicker() {
+    if (elements.placeConfirmCard) elements.placeConfirmCard.style.display = 'none';
+    if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
+    renderNearbyAlternativeChips(pendingAlternatives);
+    if (elements.placeNameInput) elements.placeNameInput.focus();
+  }
+
+  function renderNearbyAlternativeChips(alternatives = []) {
+    if (!elements.nearbyCafesBox || !elements.nearbyCafesList) return;
+    const chips = (alternatives || []).slice(0, 3);
+    if (chips.length === 0) {
+      elements.nearbyCafesBox.style.display = 'none';
       return;
     }
 
-    const btn = elements.nearMeBtn;
-    const origText = btn ? btn.textContent : '📍 Near me';
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = '⏳ Locating...';
+    elements.nearbyCafesTitle.textContent = '📍 Nearby alternatives — tap to pick';
+    elements.nearbyCafesList.innerHTML = chips.map((cafe, idx) => {
+      const dist = cafe.distance != null && window.OsmService ? window.OsmService.formatDistance(cafe.distance) : '';
+      return `
+        <button type="button" class="nearby-chip-btn" data-alt-idx="${idx}">
+          <span>☕ ${escapeHtml(cafe.name)}</span>
+          ${dist ? `<span class="nearby-chip-dist">${escapeHtml(dist)}</span>` : ''}
+        </button>
+      `;
+    }).join('');
+
+    elements.nearbyCafesList.querySelectorAll('.nearby-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const picked = chips[parseInt(btn.dataset.altIdx, 10)];
+        if (!picked) return;
+        applyPlaceAutofill(picked, { overwriteName: true, overwriteAddress: true, setMapsUrl: true });
+        elements.nearbyCafesBox.style.display = 'none';
+      });
+    });
+
+    elements.nearbyCafesBox.style.display = 'flex';
+  }
+
+  async function runPlaceDiscoveryCascade(options = {}) {
+    if (!window.LocationResolver || currentEntryType !== 'place') return;
+
+    if (activeLocateController) activeLocateController.abort();
+    activeLocateController = new AbortController();
+    const signal = activeLocateController.signal;
+
+    const { photoFile = null, allowGps = true, interactive = false } = options;
+
+    if (elements.placeLocatingCard) {
+      elements.placeLocatingText.textContent = photoFile ? 'Reading photo & locating spot…' : 'Locating spot…';
+      elements.placeLocatingCard.style.display = 'flex';
     }
-    setAutofillBanner('📡 Getting your GPS position...', 'loading');
+    if (elements.placeConfirmCard) elements.placeConfirmCard.style.display = 'none';
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        userGeoLocation = { lat, lng };
+    try {
+      const res = await window.LocationResolver.resolveFromPhotoOrGps({
+        photoFile,
+        existingPlaces: logs,
+        allowGps,
+        signal
+      });
 
-        try {
-          const [revRes, nearbyRes] = await Promise.allSettled([
-            reverseGeocodeCoords(lat, lng),
-            fetchNearbyCafesOverpass(lat, lng, 160).then(list =>
-              list.length > 0 ? list : fetchNearbyCafesOverpass(lat, lng, 420)
-            )
-          ]);
+      if (signal.aborted) return;
 
-          const rev = revRes.status === 'fulfilled' ? revRes.value : null;
-          const nearby = nearbyRes.status === 'fulfilled' ? nearbyRes.value : [];
+      // Apply EXIF DateTimeOriginal discreetly if detected on photo!
+      if (res.exifDateStr) {
+        elements.dateInput.value = res.exifDateStr;
+        if (elements.exifDateBanner && elements.exifDateBannerText) {
+          elements.exifDateBannerText.textContent = `📅 Photo date applied: ${formatDate(res.exifDateStr)}${res.exifTimeStr ? ` at ${res.exifTimeStr}` : ''}`;
+          elements.exifDateBanner.style.display = 'flex';
+        }
+      }
 
-          if (rev && rev.address) {
-            elements.placeLocationInput.value = rev.address;
+      if (res.coords) {
+        userGeoLocation = res.coords;
+      }
+
+      if (res.primary) {
+        showPlaceConfirmationCard(res.primary, res.alternatives);
+      } else {
+        if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
+        if (res.reverseAddress && res.reverseAddress.address) {
+          if (!elements.placeLocationInput.value.trim()) {
+            elements.placeLocationInput.value = res.reverseAddress.address;
             flashAutofilledField(elements.placeLocationInput);
-            rememberCityFromAddress(rev.address);
           }
-          if (elements.placeLatInput) elements.placeLatInput.value = lat.toFixed(6);
-          if (elements.placeLngInput) elements.placeLngInput.value = lng.toFixed(6);
-
-          if (nearby.length > 0 && elements.nearbyCafesBox && elements.nearbyCafesList) {
-            elements.nearbyCafesTitle.textContent = `📍 ${nearby.length} café${nearby.length > 1 ? 's' : ''} near you — tap to fill`;
-            elements.nearbyCafesList.innerHTML = nearby.map((cafe, idx) => `
-              <button type="button" class="nearby-cafe-item" data-nearby-idx="${idx}">
-                <div>
-                  <div class="nearby-cafe-name">☕ ${escapeHtml(cafe.name)}</div>
-                  ${cafe.address ? `<div class="nearby-cafe-sub">${escapeHtml(cafe.address)}</div>` : ''}
-                </div>
-                <span class="nearby-cafe-dist">${cafe.distance}m</span>
-              </button>
-            `).join('');
-
-            elements.nearbyCafesList.querySelectorAll('.nearby-cafe-item').forEach(itemBtn => {
-              itemBtn.addEventListener('click', () => {
-                const cafe = nearby[parseInt(itemBtn.dataset.nearbyIdx, 10)];
-                if (!cafe) return;
-                applyPlaceAutofill({
-                  name: cafe.name,
-                  address: cafe.address || (rev ? rev.address : ''),
-                  lat: cafe.lat,
-                  lng: cafe.lng,
-                  tags: cafe.tags
-                }, { overwriteName: true, overwriteAddress: true, setMapsUrl: true });
-                elements.nearbyCafesBox.style.display = 'none';
-              });
-            });
-
-            elements.nearbyCafesBox.style.display = 'flex';
-            setAutofillBanner(`📍 Found ${nearby.length} cafés nearby! Tap one or keep typing.`, 'success');
-          } else {
-            if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
-            setAutofillBanner('📍 Address filled from GPS — type the café name above (searches now prioritize your area!).', 'success');
+          if (elements.placeCityInput && res.reverseAddress.city) elements.placeCityInput.value = res.reverseAddress.city;
+          if (elements.placeCountryInput && res.reverseAddress.country) elements.placeCountryInput.value = res.reverseAddress.country;
+          rememberCityFromAddress(res.reverseAddress.address);
+          if (res.coords) {
+            elements.placeLatInput.value = res.coords.lat.toFixed(6);
+            elements.placeLngInput.value = res.coords.lng.toFixed(6);
+            if (elements.placeLocationSourceInput) elements.placeLocationSourceInput.value = res.coordSource || 'gps';
+            if (elements.placeLocationPrecisionInput) elements.placeLocationPrecisionInput.value = 'approx';
+            updatePlacePrecisionUI();
           }
-        } catch (err) {
-          console.warn('Near me lookup error:', err);
-          setAutofillBanner('📍 GPS locked! Type the café name to search nearby.', 'warn');
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = origText;
+          if (interactive) {
+            setAutofillBanner('📍 Area detected — search the café name above (results biased to your position).', 'success');
           }
+        } else if (interactive) {
+          setAutofillBanner(
+            res.gpsDenied
+              ? 'Location access declined — search by name or city above, or paste a Maps link.'
+              : 'No café found nearby — search by name or city above.',
+            'warn'
+          );
         }
-      },
-      (err) => {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = origText;
-        }
-        const msg = err.code === 1
-          ? 'Location permission denied — allow GPS or paste a Google Maps link.'
-          : 'Could not get GPS signal — try again or paste a Google Maps link.';
-        setAutofillBanner(msg, 'warn');
-        showToast('Location unavailable 📍');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+      }
+    } catch (e) {
+      // Silent graceful fallback
+      if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
+    } finally {
+      if (elements.placeLocatingCard) elements.placeLocatingCard.style.display = 'none';
+      activeLocateController = null;
+    }
+  }
+
+  function toggleMiniPinAdjuster() {
+    if (!elements.miniPinMapWrap || typeof L === 'undefined') return;
+    const isVisible = elements.miniPinMapWrap.style.display === 'block';
+    if (isVisible) {
+      elements.miniPinMapWrap.style.display = 'none';
+      return;
+    }
+
+    const lat = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
+    const lng = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
+    if (isNaN(lat) || isNaN(lng)) {
+      showToast('Search a place or tap Detect first 📍');
+      return;
+    }
+
+    elements.miniPinMapWrap.style.display = 'block';
+    setTimeout(() => {
+      if (!miniPinMap) {
+        miniPinMap = L.map('miniPinLeaflet', {
+          zoomControl: true,
+          attributionControl: false
+        }).setView([lat, lng], 17);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19
+        }).addTo(miniPinMap);
+
+        miniPinMarker = L.marker([lat, lng], { draggable: true }).addTo(miniPinMap);
+        miniPinMarker.on('dragend', () => {
+          const pos = miniPinMarker.getLatLng();
+          if (elements.placeLatInput) elements.placeLatInput.value = pos.lat.toFixed(6);
+          if (elements.placeLngInput) elements.placeLngInput.value = pos.lng.toFixed(6);
+          if (elements.placeLocationPrecisionInput) elements.placeLocationPrecisionInput.value = 'exact';
+          updatePlacePrecisionUI();
+          showToast('Pin adjusted 🎯');
+        });
+      } else {
+        miniPinMap.invalidateSize();
+        miniPinMap.setView([lat, lng], 17);
+        if (miniPinMarker) miniPinMarker.setLatLng([lat, lng]);
+      }
+    }, 80);
   }
 
   // ---- Flow D: Bag Label Scanner (bagScanner.js) ----
@@ -1716,6 +1813,24 @@
       filledFields.push('GPS');
     }
 
+    if (elements.placeCityInput && data.city) {
+      elements.placeCityInput.value = data.city;
+      rememberCityFromAddress(data.city);
+    }
+    if (elements.placeCountryInput && data.country) {
+      elements.placeCountryInput.value = data.country;
+    }
+    if (elements.placeLocationSourceInput && data.locationSource) {
+      elements.placeLocationSourceInput.value = data.locationSource;
+    }
+    if (elements.placeLocationPrecisionInput && data.locationPrecision) {
+      elements.placeLocationPrecisionInput.value = data.locationPrecision;
+    }
+    if (elements.placeExternalIdInput && data.externalId) {
+      elements.placeExternalIdInput.value = data.externalId;
+    }
+    updatePlacePrecisionUI();
+
     const shouldSetMapsUrl =
       options.setMapsUrl &&
       (!elements.mapsUrlInput.value.trim() || isMapsUrlAutoFilled || options.overwriteMapsUrl);
@@ -1761,102 +1876,65 @@
     }
   }
 
-  // ---- Flow A: Google Maps URL Paste / Extract ----
+  // ---- Flow A: Level 3 Pure Client-Side Maps URL Parsing (Google, Apple, OSM) ----
   async function handleMapsUrlAutofill(force = false) {
     const url = elements.mapsUrlInput.value.trim();
     if (!url) {
-      if (force) showToast('Paste a Google Maps link first 📍');
+      if (force) showToast('Paste a Maps link first 📍');
       return;
     }
     if (!force && url === lastResolvedMapsUrl) return;
     lastResolvedMapsUrl = url;
 
-    const btn = elements.autoFillNameBtn;
-    const origBtnText = btn ? btn.textContent : '✨ Find';
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = '⏳';
+    const parsed = window.LocationResolver
+      ? window.LocationResolver.resolveFromMapsUrl(url, logs)
+      : (window.MapsUrlParser ? window.MapsUrlParser.parse(url) : null);
+
+    if (!parsed) {
+      if (force) setAutofillBanner('Paste a Google Maps, Apple Maps, or OpenStreetMap URL to extract name & pin.', 'warn');
+      return;
     }
-    setAutofillBanner('🔍 Reading Google Maps link...', 'loading');
 
-    try {
-      const isShortLink = /(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)/i.test(url);
+    // Short links (maps.app.goo.gl): zero failing CORS requests — clear guidance!
+    if (parsed.isShortLink) {
+      setAutofillBanner(parsed.shortLinkMessage, 'warn');
+      elements.placeNameInput.focus();
+      return;
+    }
 
-      let name = parseGoogleMapsUrl(url);
-      let coords = extractCoordinatesFromMapsUrl(url);
-      let address = null;
-      let image = null;
-      let tags = ['Specialty'];
+    let address = parsed.address || '';
+    let city = parsed.city || '';
+    let country = parsed.country || '';
 
-      if (name && name.includes(',')) {
-        const parts = name.split(',').map(p => p.trim()).filter(Boolean);
-        if (parts.length >= 2 && /\d/.test(parts.slice(1).join(' '))) {
-          name = parts[0];
-          address = parts.slice(1).join(', ');
-        }
+    // Enrich address/city from coordinates via Photon reverse if missing
+    if (parsed.lat != null && parsed.lng != null && (!address || !city) && window.OsmService) {
+      const rev = await window.OsmService.reverseGeocode(parsed.lat, parsed.lng);
+      if (rev) {
+        if (!address && rev.address) address = rev.address;
+        if (!city && rev.city) city = rev.city;
+        if (!country && rev.country) country = rev.country;
       }
+    }
 
-      const serverData = await resolveMapsViaServer(url);
-      if (serverData) {
-        if (serverData.name) name = serverData.name;
-        if (serverData.address) address = serverData.address;
-        if (serverData.lat != null && serverData.lng != null) {
-          coords = { lat: serverData.lat, lng: serverData.lng };
-        }
-        if (serverData.image) image = serverData.image;
-        if (serverData.category && /torréfact|roast/i.test(serverData.category)) {
-          tags.push('Roaster');
-        }
-      }
-
-      if (coords && (!address || !name)) {
-        const rev = await reverseGeocodeCoords(coords.lat, coords.lng);
-        if (rev) {
-          if (!address && rev.address) address = rev.address;
-          if (!name && rev.name) name = rev.name;
-          if (rev.tags) tags = [...tags, ...rev.tags];
-        }
-      }
-
-      if (name && (!address || !coords)) {
-        const matches = await searchPlacesByName(name);
-        if (matches.length > 0) {
-          const best = matches[0];
-          if (!address && best.address) address = best.address;
-          if (!coords && best.lat != null && best.lng != null) {
-            coords = { lat: best.lat, lng: best.lng };
-          }
-          if (best.tags) tags = [...tags, ...best.tags];
-        }
-      }
-
-      if (name || address || coords) {
-        applyPlaceAutofill({
-          name,
-          address,
-          lat: coords ? coords.lat : null,
-          lng: coords ? coords.lng : null,
-          image,
-          tags
-        }, {
-          overwriteName: true,
-          overwriteAddress: true,
-          setMapsUrl: false
-        });
-      } else if (isShortLink) {
-        setAutofillBanner('Short link detected — type the café name above to auto-fill address & GPS!', 'warn');
-        elements.placeNameInput.focus();
-      } else {
-        setAutofillBanner('Link pasted! Type the café name above to auto-fill address.', 'warn');
-      }
-    } catch (e) {
-      console.warn('Maps autofill error:', e);
-      setAutofillBanner('Could not parse this link. Try typing the café name instead.', 'warn');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = origBtnText;
-      }
+    if (parsed.name || address || (parsed.lat != null && parsed.lng != null)) {
+      applyPlaceAutofill({
+        name: parsed.name,
+        address,
+        city,
+        country,
+        lat: parsed.lat,
+        lng: parsed.lng,
+        externalId: parsed.externalId,
+        locationSource: 'maps_url',
+        locationPrecision: parsed.locationPrecision || 'exact',
+        tags: ['Specialty']
+      }, {
+        overwriteName: Boolean(parsed.name),
+        overwriteAddress: Boolean(address),
+        setMapsUrl: false
+      });
+    } else {
+      setAutofillBanner('Maps link saved — type the café name above to complete.', 'warn');
     }
   }
 
@@ -1866,12 +1944,13 @@
     elements.mapsLinkedPill.style.display = hasLink ? 'inline-block' : 'none';
   }
 
-  // ---- Flow B: Place Name Live Autocomplete & Auto-Fill ----
+  // ---- Flow B: Level 2 Single-Field Photon Search (350 ms debounce, zero Nominatim on typing!) ----
   function handlePlaceNameInput() {
     const query = elements.placeNameInput.value.trim();
     clearTimeout(placeSearchTimeout);
+    updatePlacePrecisionUI();
 
-    if (/^https?:\/\/.*(?:google\.|goo\.gl|g\.co|share\.google)/i.test(query)) {
+    if (window.MapsUrlParser && window.MapsUrlParser.isMapsUrl(query)) {
       hidePlaceSuggestions();
       elements.mapsUrlInput.value = query;
       elements.placeNameInput.value = '';
@@ -1890,7 +1969,7 @@
       activeSearchController = new AbortController();
 
       elements.placeSuggestionsDropdown.innerHTML = `
-        <div class="place-suggestion-status">🔍 Searching "${escapeHtml(query)}"...</div>
+        <div class="place-suggestion-status">🔍 Searching "${escapeHtml(query)}"…</div>
       `;
       elements.placeSuggestionsDropdown.style.display = 'block';
 
@@ -1900,7 +1979,7 @@
       currentPlaceSuggestions = matches;
       highlightedSuggestionIdx = -1;
       renderPlaceSuggestions();
-    }, 280);
+    }, 350);
   }
 
   function renderPlaceSuggestions() {
@@ -2206,9 +2285,17 @@
       if (lat && lng) {
         validLatLngs.push([lat, lng]);
 
+        const precision = place.locationPrecision || 'exact';
+        const precisionClass = precision === 'city_center'
+          ? 'is-city-center'
+          : (precision === 'approx' ? 'is-approx' : '');
+        const precisionNote = precision === 'city_center'
+          ? ' (City center)'
+          : (precision === 'approx' ? ' (Approx)' : '');
+
         const markerHtml = `
-          <div class="kawaii-map-marker" title="${escapeHtml(place.name)}">
-            <div class="kawaii-pin-bubble ${place.favorite ? 'is-fav' : ''}">
+          <div class="kawaii-map-marker" title="${escapeHtml(place.name)}${precisionNote}">
+            <div class="kawaii-pin-bubble ${place.favorite ? 'is-fav' : ''} ${precisionClass}">
               <span class="pin-cup-emoji">☕</span>
               ${place.favorite ? '<span class="pin-heart-dot">❤️</span>' : ''}
             </div>
@@ -2226,19 +2313,19 @@
 
         const marker = L.marker([lat, lng], { icon: customIcon });
 
-        const photoSrc = place.photo || getDefaultSVG(false);
+        const coverPhoto = (Array.isArray(place.photos) && place.photos[0]) || place.photo || getDefaultSVG(false);
         const mapsUrl = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || ''))}`;
 
         const popupContent = document.createElement('div');
         popupContent.className = 'map-popup-card';
         popupContent.innerHTML = `
           <div class="map-popup-photo-wrap">
-            <img src="${photoSrc}" alt="${escapeHtml(place.name)}">
+            <img src="${coverPhoto}" alt="${escapeHtml(place.name)}">
             ${place.rating != null ? `<div class="map-popup-badge-rating">★ ${place.rating.toFixed(1)}</div>` : ''}
           </div>
           <div class="map-popup-body">
             <h4 class="map-popup-title">${escapeHtml(place.name)}</h4>
-            <div class="map-popup-loc">📍 ${escapeHtml(place.location || 'Specialty Coffee')}</div>
+            <div class="map-popup-loc">📍 ${escapeHtml(place.location || place.city || 'Specialty Coffee')}${escapeHtml(precisionNote)}</div>
             <div class="map-popup-actions">
               <button class="map-popup-btn btn-view" data-action="view-detail">Details</button>
               <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="map-popup-btn btn-maps">Maps ↗</a>
@@ -2652,12 +2739,50 @@
   // CLEAN MINIMAL CARD BUILDERS
   // ==========================================
 
+  function getPlaceAggregatedPhotos(log) {
+    const out = [];
+    const seen = new Set();
+    const push = (src) => {
+      if (typeof src === 'string' && src.trim() && !seen.has(src)) {
+        seen.add(src);
+        out.push(src);
+      }
+    };
+
+    // 1. Primary entry's own photos first (photos[0] stays the cover!)
+    if (log.isCutout && log.cutoutPhoto) push(log.cutoutPhoto);
+    if (Array.isArray(log.photos)) log.photos.forEach(push);
+    if (log.photo) push(log.photo);
+
+    // 2. For Places, also aggregate photos from any other visits to the same café (deduplicated)
+    if (log.entryType === 'place') {
+      const normName = (log.name || '').trim().toLowerCase();
+      logs.forEach(other => {
+        if (!other || other.id === log.id || other.entryType !== 'place') return;
+        const sameExternal = log.externalId && other.externalId && log.externalId === other.externalId;
+        const sameName = normName && (other.name || '').trim().toLowerCase() === normName;
+        if (sameExternal || sameName) {
+          if (Array.isArray(other.photos)) other.photos.forEach(push);
+          if (other.photo) push(other.photo);
+        }
+      });
+    }
+
+    return out;
+  }
+
   function createPlaceCard(place) {
     const card = document.createElement('article');
     card.className = 'place-card';
     card.dataset.id = place.id;
 
-    const mapsLink = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || ''))}`;
+    const aggregatedPhotos = getPlaceAggregatedPhotos(place);
+    const coverSrc = aggregatedPhotos[0] || getDefaultSVG(false);
+    const photoCountHtml = aggregatedPhotos.length > 1
+      ? `<div class="card-photo-count-badge">📷 ${aggregatedPhotos.length}</div>`
+      : '';
+
+    const mapsLink = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || place.city || ''))}`;
     const tagsHtml = (place.tags || []).slice(0, 2).map(t => `<span class="tag-pill tag-flavor">${escapeHtml(t)}</span>`).join('');
     const ratingHtml = place.rating != null
       ? `<div class="card-rating-badge">★ ${place.rating.toFixed(1)}</div>`
@@ -2665,18 +2790,19 @@
 
     card.innerHTML = `
       <div class="card-photo-box">
-        <img src="${place.photo || getDefaultSVG(false)}" alt="${escapeHtml(place.name)}" loading="lazy">
+        <img src="${coverSrc}" alt="${escapeHtml(place.name)}" loading="lazy">
         <button class="card-fav-btn" data-action="toggle-fav" aria-label="${place.favorite ? 'Remove from favorites' : 'Add to favorites'}">
           ${place.favorite ? '❤️' : '🤍'}
         </button>
         ${ratingHtml}
+        ${photoCountHtml}
       </div>
 
       <div class="place-card-body">
         <h3 class="place-card-title text-truncate">${escapeHtml(place.name)}</h3>
         <div class="place-card-loc text-truncate">
           <span>📍</span>
-          <span class="text-truncate">${escapeHtml(place.location || 'Specialty Coffee')}</span>
+          <span class="text-truncate">${escapeHtml(place.location || place.city || 'Specialty Coffee')}</span>
         </div>
 
         <div class="place-card-footer">
@@ -2744,6 +2870,212 @@
   }
 
   // ==========================================
+  // CAROUSEL, LIGHTBOX & SHARE PNG CARD
+  // ==========================================
+
+  function renderDetailCarousel(photos, title, isBag, isCutout) {
+    activeDetailPhotos = photos || [];
+    activeCarouselIndex = 0;
+
+    const track = elements.detailCarouselTrack;
+    if (!track) return;
+
+    elements.detailPhotoWrapper.classList.toggle('is-cutout', !!isCutout);
+    track.scrollLeft = 0;
+
+    if (activeDetailPhotos.length === 0) {
+      track.innerHTML = `
+        <div class="detail-carousel-empty">
+          <span style="font-size:2.4rem;" aria-hidden="true">${isBag ? '🫘' : '☕'}</span>
+          <span>No photo yet</span>
+        </div>
+      `;
+    } else {
+      track.innerHTML = activeDetailPhotos.map((src, idx) => `
+        <div class="detail-carousel-slide" data-slide-idx="${idx}">
+          <img src="${src}" alt="${escapeHtml(title)} — photo ${idx + 1}" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
+        </div>
+      `).join('');
+
+      track.querySelectorAll('.detail-carousel-slide').forEach(slide => {
+        slide.addEventListener('click', () => {
+          openLightbox(parseInt(slide.dataset.slideIdx, 10) || 0);
+        });
+      });
+    }
+
+    const multi = activeDetailPhotos.length > 1;
+    if (elements.carouselPrevBtn) elements.carouselPrevBtn.style.display = multi ? 'flex' : 'none';
+    if (elements.carouselNextBtn) elements.carouselNextBtn.style.display = multi ? 'flex' : 'none';
+    if (elements.carouselCounterBadge) {
+      elements.carouselCounterBadge.style.display = multi ? 'block' : 'none';
+      elements.carouselCounterBadge.textContent = `1 / ${activeDetailPhotos.length}`;
+    }
+    if (elements.carouselDots) {
+      elements.carouselDots.style.display = multi ? 'flex' : 'none';
+      elements.carouselDots.innerHTML = multi
+        ? activeDetailPhotos.map((_, idx) => `<span class="carousel-dot ${idx === 0 ? 'active' : ''}"></span>`).join('')
+        : '';
+    }
+  }
+
+  function updateCarouselIndicators(index) {
+    const count = activeDetailPhotos.length;
+    if (count <= 1) return;
+    activeCarouselIndex = Math.max(0, Math.min(count - 1, index));
+    if (elements.carouselCounterBadge) {
+      elements.carouselCounterBadge.textContent = `${activeCarouselIndex + 1} / ${count}`;
+    }
+    if (elements.carouselDots) {
+      elements.carouselDots.querySelectorAll('.carousel-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === activeCarouselIndex);
+      });
+    }
+  }
+
+  function syncCarouselIndicatorsFromScroll() {
+    const track = elements.detailCarouselTrack;
+    if (!track || activeDetailPhotos.length <= 1 || track.clientWidth === 0) return;
+    const idx = Math.round(track.scrollLeft / track.clientWidth);
+    if (idx !== activeCarouselIndex) updateCarouselIndicators(idx);
+  }
+
+  function scrollDetailCarouselBy(delta) {
+    const track = elements.detailCarouselTrack;
+    const count = activeDetailPhotos.length;
+    if (!track || count <= 1) return;
+    const nextIdx = (activeCarouselIndex + delta + count) % count;
+    track.scrollTo({ left: nextIdx * track.clientWidth, behavior: 'smooth' });
+    updateCarouselIndicators(nextIdx);
+  }
+
+  function openLightbox(index = 0) {
+    if (!elements.photoLightboxModal || activeDetailPhotos.length === 0) return;
+    activeCarouselIndex = Math.max(0, Math.min(activeDetailPhotos.length - 1, index));
+    renderLightboxSlide();
+    openModal(elements.photoLightboxModal);
+  }
+
+  function renderLightboxSlide() {
+    const count = activeDetailPhotos.length;
+    if (count === 0) return;
+    elements.lightboxImg.src = activeDetailPhotos[activeCarouselIndex];
+    const multi = count > 1;
+    if (elements.lightboxPrevBtn) elements.lightboxPrevBtn.style.display = multi ? 'flex' : 'none';
+    if (elements.lightboxNextBtn) elements.lightboxNextBtn.style.display = multi ? 'flex' : 'none';
+    if (elements.lightboxCounter) {
+      elements.lightboxCounter.style.display = multi ? 'block' : 'none';
+      elements.lightboxCounter.textContent = `${activeCarouselIndex + 1} / ${count}`;
+    }
+  }
+
+  function stepLightbox(delta) {
+    const count = activeDetailPhotos.length;
+    if (count <= 1) return;
+    activeCarouselIndex = (activeCarouselIndex + delta + count) % count;
+    renderLightboxSlide();
+  }
+
+  async function openShareCardModal() {
+    if (!activeDetailLog || !window.ShareCardGenerator || !elements.shareCardModal) return;
+
+    // Clean up any previous generated Object URL
+    if (activeShareResult && activeShareResult.objectUrl && activeShareResult.objectUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(activeShareResult.objectUrl);
+    }
+    activeShareResult = null;
+
+    if (elements.shareCardLoading) elements.shareCardLoading.style.display = 'block';
+    if (elements.shareCardPreviewImg) elements.shareCardPreviewImg.style.display = 'none';
+    if (elements.shareNativeBtn) elements.shareNativeBtn.style.display = 'none';
+    if (elements.copySharePngBtn) elements.copySharePngBtn.style.display = 'none';
+
+    openModal(elements.shareCardModal);
+
+    try {
+      const place = activeDetailLog;
+      const coverPhoto = activeDetailPhotos.length > 0 ? activeDetailPhotos[0] : null;
+      const res = await window.ShareCardGenerator.generatePng(place, { coverPhoto });
+      activeShareResult = res;
+
+      if (elements.shareCardPreviewImg) {
+        elements.shareCardPreviewImg.src = res.objectUrl;
+        elements.shareCardPreviewImg.style.display = 'block';
+      }
+      if (elements.shareCardLoading) elements.shareCardLoading.style.display = 'none';
+
+      if (elements.downloadSharePngBtn) {
+        elements.downloadSharePngBtn.href = res.objectUrl;
+        elements.downloadSharePngBtn.download = res.filename;
+      }
+
+      // Show Web Share API button if browser supports sharing files (Mobile WhatsApp/Messages!)
+      let canShareFile = false;
+      if (res.blob && typeof File === 'function' && navigator.canShare) {
+        try {
+          const testFile = new File([res.blob], res.filename, { type: 'image/png' });
+          canShareFile = Boolean(navigator.canShare({ files: [testFile] }));
+        } catch (e) { canShareFile = false; }
+      }
+      if (elements.shareNativeBtn) {
+        elements.shareNativeBtn.style.display = canShareFile ? 'inline-flex' : 'none';
+      }
+
+      // Show Copy Image fallback if ClipboardItem is supported
+      const canCopyImg = Boolean(res.blob && navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem === 'function');
+      if (elements.copySharePngBtn) {
+        elements.copySharePngBtn.style.display = canCopyImg ? 'inline-flex' : 'none';
+        elements.copySharePngBtn.textContent = '📋 Copy image';
+      }
+    } catch (err) {
+      console.warn('Share card generation failed:', err);
+      if (elements.shareCardLoading) elements.shareCardLoading.textContent = 'Could not generate card.';
+    }
+  }
+
+  function closeShareCardModal() {
+    closeModal(elements.shareCardModal);
+    if (activeShareResult && activeShareResult.objectUrl && activeShareResult.objectUrl.startsWith('blob:')) {
+      const toRevoke = activeShareResult.objectUrl;
+      setTimeout(() => URL.revokeObjectURL(toRevoke), 250);
+    }
+    activeShareResult = null;
+  }
+
+  async function executeNativeSharePng() {
+    if (!activeShareResult || !activeShareResult.blob || !activeDetailLog) return;
+    try {
+      const file = new File([activeShareResult.blob], activeShareResult.filename, { type: 'image/png' });
+      await navigator.share({
+        files: [file],
+        title: `${activeDetailLog.name} — KohiLog`,
+        text: `☕ ${activeDetailLog.name}${activeDetailLog.city ? ` (${activeDetailLog.city})` : ''} — logged on KohiLog`
+      });
+      showToast('Shared! ✨');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        showToast('Share unavailable — use Download PNG ⬇️');
+      }
+    }
+  }
+
+  async function executeCopySharePng() {
+    if (!activeShareResult || !activeShareResult.blob) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': activeShareResult.blob })]);
+      if (elements.copySharePngBtn) {
+        elements.copySharePngBtn.textContent = '✓ Copied';
+        setTimeout(() => {
+          if (elements.copySharePngBtn) elements.copySharePngBtn.textContent = '📋 Copy image';
+        }, 2000);
+      }
+      showToast('Image copied to clipboard! 📋');
+    } catch (err) {
+      showToast('Copy not supported — use Download PNG ⬇️');
+    }
+  }
+
+  // ==========================================
   // DETAIL MODAL LOGIC (Strict Place vs Grain Separation)
   // ==========================================
 
@@ -2757,9 +3089,13 @@
     elements.detailSubBadge.textContent = isBag ? (log.process || 'Beans') : 'Specialty Coffee';
     elements.detailRating.textContent = log.rating != null ? `${log.rating.toFixed(1)} ★` : 'Unrated';
 
-    const photoSrc = isCutout ? (log.cutoutPhoto || log.photo) : (log.photo || getDefaultSVG(isBag));
-    elements.detailPhoto.src = photoSrc;
-    elements.detailPhotoWrapper.classList.toggle('is-cutout', !!isCutout);
+    if (elements.sharePlaceBtn) {
+      elements.sharePlaceBtn.style.display = isBag ? 'none' : 'inline-flex';
+    }
+
+    const photos = getPlaceAggregatedPhotos(log);
+    renderDetailCarousel(photos, log.name, isBag, isCutout);
+
     elements.detailFavToggleBtn.textContent = log.favorite ? '❤️' : '🤍';
     elements.detailFavToggleBtn.setAttribute('aria-label', log.favorite ? 'Remove from favorites' : 'Add to favorites');
 
@@ -2772,9 +3108,10 @@
       if (elements.detailLocBullet) elements.detailLocBullet.style.display = 'none';
       elements.detailMapsLink.style.display = 'none';
     } else {
-      const hasLoc = Boolean(log.location && log.location.trim());
+      const displayLoc = log.location || [log.city, log.country].filter(Boolean).join(', ');
+      const hasLoc = Boolean(displayLoc && displayLoc.trim());
       if (elements.detailLocation) {
-        elements.detailLocation.textContent = log.location || '';
+        elements.detailLocation.textContent = displayLoc || '';
         elements.detailLocation.style.display = hasLoc ? 'inline' : 'none';
       }
       if (elements.detailLocBullet) {
@@ -2783,7 +3120,7 @@
       if (log.mapsUrl) {
         elements.detailMapsLink.href = log.mapsUrl;
       } else {
-        const q = encodeURIComponent(`${log.name} ${log.location || ''}`);
+        const q = encodeURIComponent(`${log.name} ${displayLoc || ''}`);
         elements.detailMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${q}`;
       }
       elements.detailMapsLink.style.display = 'inline-flex';
@@ -2923,7 +3260,14 @@
   function openCoffeeModal(existingLog = null, defaultType = 'place') {
     elements.coffeeForm.reset();
     selectedTags.clear();
+    formPhotos = [];
     isCurrentPhotoCutout = false;
+    pendingPlaceSuggestion = null;
+    pendingAlternatives = [];
+    if (activeLocateController) {
+      activeLocateController.abort();
+      activeLocateController = null;
+    }
     elements.cutoutActiveBadge.style.display = 'none';
 
     currentPlaceSuggestions = [];
@@ -2932,6 +3276,11 @@
     lastResolvedMapsUrl = '';
     if (elements.placeLatInput) elements.placeLatInput.value = '';
     if (elements.placeLngInput) elements.placeLngInput.value = '';
+    if (elements.placeCityInput) elements.placeCityInput.value = '';
+    if (elements.placeCountryInput) elements.placeCountryInput.value = '';
+    if (elements.placeLocationSourceInput) elements.placeLocationSourceInput.value = 'manual';
+    if (elements.placeLocationPrecisionInput) elements.placeLocationPrecisionInput.value = 'approx';
+    if (elements.placeExternalIdInput) elements.placeExternalIdInput.value = '';
 
     // Progressive disclosure: collapse optional sections cleanly on open
     if (elements.grainExtractionToggle) elements.grainExtractionToggle.open = false;
@@ -2939,6 +3288,11 @@
     if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = false;
     if (elements.applyAvgScoreBtn) elements.applyAvgScoreBtn.style.display = 'none';
     if (elements.nearbyCafesBox) elements.nearbyCafesBox.style.display = 'none';
+    if (elements.placeLocatingCard) elements.placeLocatingCard.style.display = 'none';
+    if (elements.placeConfirmCard) elements.placeConfirmCard.style.display = 'none';
+    if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
+    if (elements.miniPinMapWrap) elements.miniPinMapWrap.style.display = 'none';
+    if (elements.exifDateBanner) elements.exifDateBanner.style.display = 'none';
     if (elements.bagScanBanner) elements.bagScanBanner.style.display = 'none';
     if (elements.bagPasteFallbackBox) elements.bagPasteFallbackBox.style.display = 'none';
 
@@ -2969,13 +3323,19 @@
 
       if (type === 'place') {
         elements.placeNameInput.value = existingLog.name || '';
-        elements.placeLocationInput.value = existingLog.location || '';
+        elements.placeLocationInput.value = existingLog.location || existingLog.city || '';
         elements.mapsUrlInput.value = existingLog.mapsUrl || '';
         lastResolvedMapsUrl = existingLog.mapsUrl || '';
         updateMapsLinkedPill();
         elements.placeDrinksInput.value = existingLog.drinksTasted || '';
         if (elements.placeLatInput && existingLog.lat != null) elements.placeLatInput.value = existingLog.lat;
         if (elements.placeLngInput && existingLog.lng != null) elements.placeLngInput.value = existingLog.lng;
+        if (elements.placeCityInput) elements.placeCityInput.value = existingLog.city || '';
+        if (elements.placeCountryInput) elements.placeCountryInput.value = existingLog.country || '';
+        if (elements.placeLocationSourceInput) elements.placeLocationSourceInput.value = existingLog.locationSource || 'manual';
+        if (elements.placeLocationPrecisionInput) elements.placeLocationPrecisionInput.value = existingLog.locationPrecision || (existingLog.lat != null ? 'exact' : 'approx');
+        if (elements.placeExternalIdInput) elements.placeExternalIdInput.value = existingLog.externalId || '';
+        updatePlacePrecisionUI();
         if (existingLog.vibeRating != null) {
           setTouchedSlider(elements.placeVibeInput, elements.placeVibeBadge, existingLog.vibeRating, '/5');
           if (elements.grainSensoryToggle) elements.grainSensoryToggle.open = true;
@@ -3042,10 +3402,16 @@
 
       setRatingValue(existingLog.rating != null ? existingLog.rating : null);
 
+      const existingPhotos = Array.isArray(existingLog.photos) && existingLog.photos.length > 0
+        ? [...existingLog.photos]
+        : (existingLog.cutoutPhoto ? [existingLog.cutoutPhoto] : (existingLog.photo ? [existingLog.photo] : []));
+
       if (existingLog.cutoutPhoto) {
+        formPhotos = existingPhotos;
         setPreviewPhoto(existingLog.cutoutPhoto, true);
-      } else if (existingLog.photo) {
-        setPreviewPhoto(existingLog.photo, false);
+      } else if (existingPhotos.length > 0) {
+        formPhotos = existingPhotos;
+        setPreviewPhoto(existingPhotos[0], false);
       } else {
         clearPhotoPreview();
       }
@@ -3054,6 +3420,7 @@
       setEntryType(defaultType);
       elements.entryId.value = '';
       elements.dateInput.value = getTodayDateString();
+      updatePlacePrecisionUI();
 
       // Unbiased default: Not rated yet! User taps stars if they want to rate.
       setRatingValue(null);
@@ -3208,6 +3575,8 @@
       ? parseFloat(elements.ratingAroma.value)
       : null;
 
+    const coverPhotoVal = formPhotos[0] || elements.photoDataUrl.value || '';
+
     const logData = {
       id: editingLogId || (type + '-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4)),
       entryType: type,
@@ -3224,12 +3593,13 @@
       flavorProfile: flavorProfile,
       tags: Array.from(selectedTags),
       notes: elements.notesInput.value.trim(),
-      photo: elements.photoDataUrl.value || getDefaultSVG(type === 'bag'),
+      photo: coverPhotoVal || getDefaultSVG(type === 'bag'),
+      photos: formPhotos.length > 0 ? [...formPhotos] : (coverPhotoVal ? [coverPhotoVal] : []),
       isCutout: isCurrentPhotoCutout
     };
 
     if (isCurrentPhotoCutout) {
-      logData.cutoutPhoto = elements.photoDataUrl.value;
+      logData.cutoutPhoto = coverPhotoVal;
     }
 
     if (type === 'place') {
@@ -3241,17 +3611,56 @@
       logData.brewMethod = 'Specialty Coffee';
       rememberCityFromAddress(location);
 
-      const latFromInput = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
-      const lngFromInput = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
+      let city = (elements.placeCityInput ? elements.placeCityInput.value.trim() : '')
+        || (window.LocationResolver ? window.LocationResolver.extractCityFromLocation(location) : '');
+      let country = elements.placeCountryInput ? elements.placeCountryInput.value.trim() : '';
+      let locationSource = elements.placeLocationSourceInput ? elements.placeLocationSourceInput.value : 'manual';
+      let locationPrecision = elements.placeLocationPrecisionInput ? elements.placeLocationPrecisionInput.value : 'approx';
+      const externalId = elements.placeExternalIdInput ? elements.placeExternalIdInput.value.trim() : '';
+
+      let latFromInput = parseFloat(elements.placeLatInput ? elements.placeLatInput.value : '');
+      let lngFromInput = parseFloat(elements.placeLngInput ? elements.placeLngInput.value : '');
+
+      if ((isNaN(latFromInput) || isNaN(lngFromInput)) && logData.mapsUrl && window.MapsUrlParser) {
+        const parsed = window.MapsUrlParser.parse(logData.mapsUrl);
+        if (parsed && parsed.lat != null && parsed.lng != null) {
+          latFromInput = parsed.lat;
+          lngFromInput = parsed.lng;
+          locationSource = 'maps_url';
+          locationPrecision = parsed.locationPrecision || 'exact';
+        }
+      }
+
+      // Level 4: If user only provided a city/address without exact pin, try geocoding city center quietly (never blocks save!)
+      if ((isNaN(latFromInput) || isNaN(lngFromInput)) && (city || location) && window.LocationResolver) {
+        try {
+          const fallback = await window.LocationResolver.resolveManualFallback({ name, city, address: location });
+          if (fallback) {
+            if (fallback.city) city = fallback.city;
+            if (fallback.country) country = fallback.country;
+            if (fallback.lat != null && fallback.lng != null) {
+              latFromInput = fallback.lat;
+              lngFromInput = fallback.lng;
+              locationSource = 'manual';
+              locationPrecision = 'city_center';
+            }
+          }
+        } catch (e) {
+          // Offline or timeout — save anyway with locationPrecision: 'approx'
+        }
+      }
+
+      logData.city = city;
+      logData.country = country;
+      logData.locationSource = locationSource || 'manual';
+      logData.locationPrecision = (!isNaN(latFromInput) && !isNaN(lngFromInput))
+        ? (locationPrecision || 'exact')
+        : 'approx';
+      if (externalId) logData.externalId = externalId;
+
       if (!isNaN(latFromInput) && !isNaN(lngFromInput)) {
         logData.lat = latFromInput;
         logData.lng = lngFromInput;
-      } else {
-        const coords = extractCoordinatesFromMapsUrl(logData.mapsUrl);
-        if (coords) {
-          logData.lat = coords.lat;
-          logData.lng = coords.lng;
-        }
       }
     } else {
       logData.roaster = roaster;
@@ -3345,11 +3754,60 @@
   // PHOTO & CAMERA HANDLING
   // ==========================================
 
-  function setPreviewPhoto(dataUrl, isCutout = false) {
-    elements.photoPreviewImg.src = dataUrl;
+  function renderFormPhotosStrip() {
+    const strip = elements.placePhotosStrip;
+    if (!strip) return;
+    if (formPhotos.length <= 1) {
+      strip.style.display = 'none';
+      strip.innerHTML = '';
+      return;
+    }
+
+    strip.style.display = 'flex';
+    strip.innerHTML = formPhotos.map((src, idx) => `
+      <div class="photo-thumb-item ${idx === 0 ? 'is-cover' : ''}" data-thumb-idx="${idx}" title="${idx === 0 ? 'Cover photo' : 'Tap to set as cover'}">
+        <img src="${src}" alt="Photo ${idx + 1}">
+        ${idx === 0 ? '<span class="photo-thumb-cover-tag">Cover</span>' : ''}
+        <button type="button" class="photo-thumb-del" data-del-idx="${idx}" aria-label="Remove photo ${idx + 1}">&times;</button>
+      </div>
+    `).join('');
+
+    strip.querySelectorAll('.photo-thumb-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-idx]');
+        if (delBtn) {
+          e.stopPropagation();
+          const delIdx = parseInt(delBtn.dataset.delIdx, 10);
+          formPhotos.splice(delIdx, 1);
+          if (formPhotos.length === 0) clearPhotoPreview();
+          else setPreviewPhoto(formPhotos[0], isCurrentPhotoCutout && delIdx !== 0);
+          return;
+        }
+        const idx = parseInt(item.dataset.thumbIdx, 10);
+        if (idx > 0 && formPhotos[idx]) {
+          const [picked] = formPhotos.splice(idx, 1);
+          formPhotos.unshift(picked);
+          setPreviewPhoto(formPhotos[0], false);
+          showToast('Cover photo updated ✨');
+        }
+      });
+    });
+  }
+
+  function setPreviewPhoto(dataUrl, isCutout = false, append = false) {
+    if (append && currentEntryType === 'place') {
+      if (!formPhotos.includes(dataUrl)) formPhotos.push(dataUrl);
+    } else if (formPhotos.length === 0) {
+      formPhotos = [dataUrl];
+    } else {
+      formPhotos[0] = dataUrl;
+    }
+
+    const cover = formPhotos[0] || dataUrl;
+    elements.photoPreviewImg.src = cover;
     elements.photoPreviewImg.style.display = 'block';
     elements.photoPlaceholder.style.display = 'none';
-    elements.photoDataUrl.value = dataUrl;
+    elements.photoDataUrl.value = cover;
     elements.removePhotoBtn.style.display = 'inline-flex';
     isCurrentPhotoCutout = isCutout;
     elements.isCutoutInput.value = isCutout ? 'true' : 'false';
@@ -3359,9 +3817,11 @@
     if (currentEntryType === 'bag') {
       elements.openCutoutStudioBtn.style.display = 'inline-flex';
     }
+    renderFormPhotosStrip();
   }
 
   function clearPhotoPreview() {
+    formPhotos = [];
     elements.photoPreviewImg.src = '';
     elements.photoPreviewImg.style.display = 'none';
     elements.photoPlaceholder.style.display = 'block';
@@ -3370,10 +3830,16 @@
     elements.openCutoutStudioBtn.style.display = 'none';
     elements.cutoutActiveBadge.style.display = 'none';
     isCurrentPhotoCutout = false;
+    renderFormPhotosStrip();
   }
 
   function removePhoto() {
-    clearPhotoPreview();
+    if (formPhotos.length > 1) {
+      formPhotos.shift();
+      setPreviewPhoto(formPhotos[0], false);
+    } else {
+      clearPhotoPreview();
+    }
   }
 
   function generateDoodlePhoto() {
@@ -3384,19 +3850,38 @@
   }
 
   function handleFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length === 0) return;
 
-    compressAndProcessImage(file, (dataUrl) => {
-      setPreviewPhoto(dataUrl, false);
-      showToast('Photo loaded 📷');
-      if (currentEntryType === 'bag') {
-        setTimeout(() => {
-          if (confirm('Cut out the coffee bag background into a sticker?')) {
-            openCutoutStudio();
+    // Level 1 Cascade: Extract EXIF GPS + DateTimeOriginal on first photo when logging a Place!
+    if (currentEntryType === 'place' && !elements.placeNameInput.value.trim()) {
+      runPlaceDiscoveryCascade({ photoFile: files[0], allowGps: true, interactive: false });
+    } else if (currentEntryType === 'place' && window.ExifService) {
+      // Even if name is already typed, still discreetly grab EXIF date if available
+      window.ExifService.extract(files[0]).then(exif => {
+        if (exif && exif.dateStr && elements.exifDateBanner && elements.exifDateBannerText) {
+          elements.dateInput.value = exif.dateStr;
+          elements.exifDateBannerText.textContent = `📅 Photo date applied: ${formatDate(exif.dateStr)}${exif.timeStr ? ` at ${exif.timeStr}` : ''}`;
+          elements.exifDateBanner.style.display = 'flex';
+        }
+      });
+    }
+
+    files.forEach((file, idx) => {
+      compressAndProcessImage(file, (dataUrl) => {
+        const shouldAppend = currentEntryType === 'place' && (formPhotos.length > 0 || idx > 0);
+        setPreviewPhoto(dataUrl, false, shouldAppend);
+        if (idx === files.length - 1) {
+          showToast(files.length > 1 ? `${files.length} photos added 📷` : 'Photo loaded 📷');
+          if (currentEntryType === 'bag') {
+            setTimeout(() => {
+              if (confirm('Cut out the coffee bag background into a sticker?')) {
+                openCutoutStudio();
+              }
+            }, 300);
           }
-        }, 300);
-      }
+        }
+      });
     });
     e.target.value = '';
   }
@@ -3495,7 +3980,7 @@
     ctx.drawImage(video, 0, 0, width, height);
 
     const dataUrl = encodeCanvasPhoto(canvas, 0.82);
-    setPreviewPhoto(dataUrl, false);
+    setPreviewPhoto(dataUrl, false, currentEntryType === 'place' && formPhotos.length > 0);
     stopCamera();
     showToast('Photo captured! 📸');
 

@@ -202,48 +202,97 @@
         <input type="hidden" id="entryId">
 
         <div class="form-scroll-body">
-          <!-- ========== MINIMAL CORE: PLACE ========== -->
+          <!-- ========== MINIMAL CORE: PLACE (Progressive Discovery Cascade) ========== -->
           <div id="fieldsSectionPlace" class="fields-section">
             <input type="hidden" id="placeLatInput">
             <input type="hidden" id="placeLngInput">
+            <input type="hidden" id="placeCityInput">
+            <input type="hidden" id="placeCountryInput">
+            <input type="hidden" id="placeLocationSourceInput" value="manual">
+            <input type="hidden" id="placeLocationPrecisionInput" value="approx">
+            <input type="hidden" id="placeExternalIdInput">
 
-            <!-- Unified Smart Place Input (Name Search OR Paste Google Maps Link) -->
-            <div class="form-group maps-input-group place-autocomplete-group">
-              <div class="maps-header-row">
-                <label for="placeNameInput" class="form-label">Place name *</label>
-                <span class="label-badge badge-magic">Auto-fill ✨</span>
+            <!-- Calm Auto-Detection State -->
+            <div id="placeLocatingCard" class="place-locating-card" style="display: none;" role="status" aria-live="polite">
+              <span class="locating-pulse" aria-hidden="true">📍</span>
+              <span id="placeLocatingText">Locating spot…</span>
+              <button type="button" id="cancelLocatingBtn" class="btn-link-micro">Skip</button>
+            </div>
+
+            <!-- Confirmation Card (shown when Level 0/1 resolves a café) -->
+            <div id="placeConfirmCard" class="place-confirm-card" style="display: none;">
+              <div class="confirm-card-top">
+                <span class="confirm-source-pill" id="confirmSourcePill">📍 Current location</span>
+                <span class="confirm-new-badge" id="confirmNewBadge" style="display: none;">✨ New spot</span>
               </div>
-              <div class="place-name-input-row">
-                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Search café (e.g. Ko-Lab) or paste Maps link...">
-                <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search place and auto-fill address & map">
-                  ✨ Find
+              <div class="confirm-card-main">
+                <h3 class="confirm-place-name" id="confirmPlaceName">Café Name</h3>
+                <p class="confirm-place-meta" id="confirmPlaceMeta">Paris · ~15 m away</p>
+              </div>
+              <div class="confirm-card-actions">
+                <button type="button" id="confirmPlaceYesBtn" class="btn btn-primary btn-pill confirm-yes-btn">
+                  ✓ That's here
+                </button>
+                <button type="button" id="confirmPlaceOtherBtn" class="btn btn-secondary btn-sm">
+                  Different place?
                 </button>
               </div>
-              <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
             </div>
 
-            <div id="placeAutofillBanner" class="autofill-status-banner" style="display: none;">
-              <span id="placeAutofillText">✨ Auto-filled!</span>
-            </div>
-
-            <!-- Address + Near Me GPS Quick-Pick -->
-            <div class="form-group">
-              <div class="maps-header-row">
-                <label for="placeLocationInput" class="form-label">Address / Neighborhood</label>
-                <button type="button" id="nearMeBtn" class="btn btn-secondary btn-xs btn-near-me" title="Use GPS to fill address & find nearby cafés" aria-label="Find cafés near my current location">
-                  📍 Near me
-                </button>
+            <!-- Level 2 Progressive Disclosure: Nearby Chips + Single-Field Search -->
+            <div id="placePickerWrap" class="place-picker-wrap">
+              <!-- Tappable Nearby Alternatives (2–3 chips max) -->
+              <div id="nearbyCafesBox" class="nearby-cafes-box" style="display: none;">
+                <div class="nearby-cafes-header">
+                  <span id="nearbyCafesTitle">📍 Nearby cafés</span>
+                  <button type="button" id="closeNearbyCafesBtn" class="btn-link-micro" aria-label="Hide nearby cafés">Hide</button>
+                </div>
+                <div id="nearbyCafesList" class="nearby-chips-row"></div>
               </div>
-              <input type="text" id="placeLocationInput" class="form-input" placeholder="Auto-filled or type address...">
-            </div>
 
-            <!-- Nearby Cafés Picker (populated on 📍 Near me) -->
-            <div id="nearbyCafesBox" class="nearby-cafes-box" style="display: none;">
-              <div class="nearby-cafes-header">
-                <span id="nearbyCafesTitle">📍 Cafés nearby</span>
-                <button type="button" id="closeNearbyCafesBtn" class="btn-link-micro" aria-label="Hide nearby cafés">Hide</button>
+              <!-- Single-Field Smart Search ("Name or city..." via Photon) + Detect GPS -->
+              <div class="form-group maps-input-group place-autocomplete-group">
+                <div class="maps-header-row">
+                  <label for="placeNameInput" class="form-label">Place name or city *</label>
+                  <div class="place-quick-btns">
+                    <button type="button" id="nearMeBtn" class="btn btn-secondary btn-xs btn-near-me" title="Detect café via GPS" aria-label="Detect café near my current location">
+                      📍 Detect
+                    </button>
+                    <button type="button" id="togglePinAdjustBtn" class="btn btn-secondary btn-xs" style="display: none;" title="Fine-tune pin on mini map" aria-label="Adjust pin on map">
+                      🎯 Pin
+                    </button>
+                  </div>
+                </div>
+                <div class="place-name-input-row">
+                  <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Name or city (e.g. Ko-Lab, Morges) or paste Maps URL...">
+                  <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search place via OpenStreetMap">
+                    ✨ Find
+                  </button>
+                </div>
+                <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
               </div>
-              <div id="nearbyCafesList" class="nearby-cafes-list"></div>
+
+              <!-- Draggable Mini Pin Adjuster (Leaflet) -->
+              <div id="miniPinMapWrap" class="mini-pin-map-wrap" style="display: none;">
+                <div class="mini-pin-header">
+                  <span>🎯 Drag pin to fine-tune location</span>
+                  <button type="button" id="closeMiniPinBtn" class="btn-link-micro">Done</button>
+                </div>
+                <div id="miniPinLeaflet" class="mini-pin-leaflet"></div>
+              </div>
+
+              <div id="placeAutofillBanner" class="autofill-status-banner" style="display: none;">
+                <span id="placeAutofillText">✨ Auto-filled!</span>
+              </div>
+
+              <!-- Manual Address / City Fallback (lightweight, never blocks saving!) -->
+              <div class="form-group">
+                <div class="maps-header-row">
+                  <label for="placeLocationInput" class="form-label">Address or city</label>
+                  <span id="placePrecisionPill" class="precision-status-pill" style="display: none;">To refine</span>
+                </div>
+                <input type="text" id="placeLocationInput" class="form-input" placeholder="City or street (optional — city center used if city only)">
+              </div>
             </div>
 
             <!-- Quick visible field on site: What did you order? -->
@@ -332,7 +381,7 @@
               </button>
               <label class="btn btn-secondary btn-sm upload-file-btn">
                 <span aria-hidden="true">📁</span> Gallery
-                <input type="file" id="filePhotoInput" accept="image/*" style="display: none;">
+                <input type="file" id="filePhotoInput" accept="image/*,.heic,.heif" multiple style="display: none;">
               </label>
               <button type="button" id="scanBagLabelBtn" class="btn btn-primary btn-sm" style="display: none;" title="Scan bag label to auto-fill grain fields">
                 <span aria-hidden="true">✨</span> Scan label
@@ -361,6 +410,14 @@
                 <textarea id="bagLabelTextInput" class="form-textarea" rows="2" placeholder="e.g. DAK Coffee Roasters — Milky Cake — Colombia Huila — Thermal Shock — Cinnamon, Cardamom"></textarea>
                 <button type="button" id="parseBagTextBtn" class="btn btn-primary btn-sm">✨ Fill</button>
               </div>
+            </div>
+
+            <!-- Ordered Multi-Photo Strip (Cover photo is always #1) -->
+            <div id="placePhotosStrip" class="place-photos-strip" style="display: none;" aria-label="Selected photos"></div>
+
+            <!-- EXIF Date/Time Subtle Hint -->
+            <div id="exifDateBanner" class="autofill-status-banner" style="display: none;">
+              <span id="exifDateBannerText">📅 Photo date detected</span>
             </div>
 
             <input type="hidden" id="photoDataUrl">
@@ -590,7 +647,16 @@
 
       <div class="detail-body">
         <div class="detail-photo-wrapper" id="detailPhotoWrapper">
-          <img id="detailPhoto" src="" alt="Coffee photo">
+          <!-- Single Photo / Multi-Photo Native Scroll-Snap Carousel -->
+          <div id="detailCarouselTrack" class="detail-carousel-track" tabindex="0" role="region" aria-label="Place photos">
+            <img id="detailPhoto" src="" alt="Coffee photo">
+          </div>
+
+          <button type="button" id="carouselPrevBtn" class="carousel-nav-btn carousel-prev" style="display: none;" aria-label="Previous photo">‹</button>
+          <button type="button" id="carouselNextBtn" class="carousel-nav-btn carousel-next" style="display: none;" aria-label="Next photo">›</button>
+          <div id="carouselCounterBadge" class="carousel-counter-badge" style="display: none;">1 / 1</div>
+          <div id="carouselDots" class="carousel-dots" style="display: none;" aria-hidden="true"></div>
+
           <button type="button" id="detailFavToggleBtn" class="detail-fav-btn" title="Toggle favorite" aria-label="Toggle favorite">🤍</button>
         </div>
 
@@ -669,8 +735,47 @@
       </div>
 
       <div class="modal-footer detail-footer">
-        <button type="button" id="deleteEntryBtn" class="btn btn-outline-danger">🗑️ Delete</button>
-        <button type="button" id="editEntryBtn" class="btn btn-primary btn-pill">✏️ Edit</button>
+        <button type="button" id="deleteEntryBtn" class="btn btn-outline-danger btn-sm">🗑️ Delete</button>
+        <button type="button" id="sharePlaceBtn" class="btn btn-secondary btn-pill btn-sm" style="display: none;" aria-label="Share place card as PNG">📤 Share</button>
+        <button type="button" id="editEntryBtn" class="btn btn-primary btn-pill btn-sm">✏️ Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2B. PHOTO LIGHTBOX (Fullscreen clean image viewer) -->
+  <div id="photoLightboxModal" class="modal-overlay lightbox-overlay" style="display: none;" role="dialog" aria-modal="true" aria-label="Full screen photo viewer">
+    <button type="button" id="closeLightboxBtn" class="lightbox-close-btn" aria-label="Close full screen photo">✕</button>
+    <button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn lightbox-prev" style="display: none;" aria-label="Previous photo">‹</button>
+    <img id="lightboxImg" class="lightbox-img" src="" alt="Full screen coffee photo">
+    <button type="button" id="lightboxNextBtn" class="lightbox-nav-btn lightbox-next" style="display: none;" aria-label="Next photo">›</button>
+    <div id="lightboxCounter" class="lightbox-counter" style="display: none;">1 / 1</div>
+  </div>
+
+  <!-- 2C. SHARE PNG CARD MODAL (WhatsApp & Mobile Native Share + Download/Copy Fallbacks) -->
+  <div id="shareCardModal" class="modal-overlay drawer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shareCardModalTitle">
+    <div class="modal-card drawer-card share-modal-card">
+      <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
+
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-emoji" aria-hidden="true">📤</span>
+          <h2 class="modal-title" id="shareCardModalTitle">Share Coffee Card</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeShareCardModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="share-modal-body">
+        <div class="share-preview-stage" id="sharePreviewStage">
+          <div id="shareCardLoading" class="share-card-loading">✨ Generating card…</div>
+          <img id="shareCardPreviewImg" class="share-card-preview-img" src="" alt="Shareable coffee place card preview" style="display: none;">
+        </div>
+        <p class="share-hint-text">Crisp 4:5 PNG ready for WhatsApp, Messages, or Stories.</p>
+      </div>
+
+      <div class="modal-footer share-modal-footer">
+        <button type="button" id="shareNativeBtn" class="btn btn-primary btn-pill" style="display: none;">📤 Share</button>
+        <a id="downloadSharePngBtn" class="btn btn-secondary btn-pill" download="kohilog-place.png" href="#">⬇️ Download PNG</a>
+        <button type="button" id="copySharePngBtn" class="btn btn-secondary btn-pill" style="display: none;">📋 Copy image</button>
       </div>
     </div>
   </div>
@@ -871,9 +976,16 @@
 
   <!-- Leaflet Map JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Optional Lightweight EXIF Reader (JPEG + HEIC; built-in offline JPEG fallback in exifService.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js" defer crossorigin="anonymous"></script>
 
-  <!-- App Scripts -->
+  <!-- App Services & Modules (Zero backend, 100% static) -->
   <script src="./db.js"></script>
+  <script src="./exifService.js"></script>
+  <script src="./mapsUrlParser.js"></script>
+  <script src="./osmService.js"></script>
+  <script src="./locationResolver.js"></script>
+  <script src="./shareCardGenerator.js"></script>
   <script src="./bagScanner.js"></script>
   <script src="./sample-data.js"></script>
   <script src="./app.js"></script>

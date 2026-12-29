@@ -230,12 +230,20 @@
                 <div id="nearbyCafesList" class="nearby-chips-row"></div>
               </div>
 
-              <!-- Single-Field Smart Search ("Name or city..." via Photon) + Detect GPS -->
-              <div class="form-group maps-input-group place-autocomplete-group">
+              <!-- Single-Field Smart Place Name (no confusing Find button — live regional dropdown!) -->
+              <div class="form-group place-autocomplete-group">
+                <label for="placeNameInput" class="form-label">Place name *</label>
+                <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Café name (type to search) or paste Maps link...">
+                <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
+              </div>
+
+              <!-- Address or city + compact 📍 Detect right beside it! -->
+              <div class="form-group">
                 <div class="maps-header-row">
-                  <label for="placeNameInput" class="form-label">Place name or city *</label>
+                  <label for="placeLocationInput" class="form-label">Address or city</label>
                   <div class="place-quick-btns">
-                    <button type="button" id="nearMeBtn" class="btn btn-secondary btn-xs btn-near-me" title="Detect café via GPS" aria-label="Detect café near my current location">
+                    <span id="placePrecisionPill" class="precision-status-pill" style="display: none;">To refine</span>
+                    <button type="button" id="nearMeBtn" class="btn btn-secondary btn-xs btn-near-me" title="Detect current address & nearby café via GPS" aria-label="Detect address or café near my location">
                       📍 Detect
                     </button>
                     <button type="button" id="togglePinAdjustBtn" class="btn btn-secondary btn-xs" style="display: none;" title="Fine-tune pin on mini map" aria-label="Adjust pin on map">
@@ -243,13 +251,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="place-name-input-row">
-                  <input type="text" id="placeNameInput" class="form-input" autocomplete="off" placeholder="Name or city (e.g. Ko-Lab, Morges) or paste Maps URL...">
-                  <button type="button" id="autoFillNameBtn" class="btn btn-primary btn-sm btn-extract" title="Search place via OpenStreetMap">
-                    ✨ Find
-                  </button>
-                </div>
-                <div id="placeSuggestionsDropdown" class="place-suggestions-dropdown" role="listbox" style="display: none;"></div>
+                <input type="text" id="placeLocationInput" class="form-input" placeholder="City or street (optional — city center used if city only)">
               </div>
 
               <!-- Draggable Mini Pin Adjuster (Leaflet) -->
@@ -263,15 +265,6 @@
 
               <div id="placeAutofillBanner" class="autofill-status-banner" style="display: none;">
                 <span id="placeAutofillText">✨ Auto-filled!</span>
-              </div>
-
-              <!-- Manual Address / City Fallback (lightweight, never blocks saving!) -->
-              <div class="form-group">
-                <div class="maps-header-row">
-                  <label for="placeLocationInput" class="form-label">Address or city</label>
-                  <span id="placePrecisionPill" class="precision-status-pill" style="display: none;">To refine</span>
-                </div>
-                <input type="text" id="placeLocationInput" class="form-input" placeholder="City or street (optional — city center used if city only)">
               </div>
             </div>
 
@@ -304,12 +297,12 @@
 
               <div class="form-group">
                 <label for="bagBoughtAtInput" class="form-label">Where did you buy it?</label>
-                <input type="text" id="bagBoughtAtInput" class="form-input" placeholder="e.g. Ten Belles, roaster website">
+                <input type="text" id="bagBoughtAtInput" class="form-input" placeholder="e.g. Ko-Lab, Morges, or roaster website">
               </div>
             </div>
           </div>
 
-          <!-- ========== MINIMAL CORE: RATING & LOVED (Unbiased — Unset by Default!) ========== -->
+          <!-- ========== MINIMAL CORE: RATING & COMPACT FAVORITE HEART ========== -->
           <div class="rating-row-compact">
             <div class="form-group rating-form-group">
               <div class="rating-label-row">
@@ -317,6 +310,11 @@
                 <div class="rating-badge-actions">
                   <span class="rating-number-badge is-unset" id="ratingValueBadge">Not rated</span>
                   <button type="button" id="clearRatingBtn" class="btn-link-micro" style="display: none;" aria-label="Clear rating">Reset</button>
+                  <label class="favorite-toggle-card favorite-pill-compact" title="Toggle favorite">
+                    <input type="checkbox" id="favoriteCheckbox" class="sr-only">
+                    <span class="fav-heart-icon" aria-hidden="true">🤍</span>
+                    <span class="fav-toggle-text">Loved</span>
+                  </label>
                 </div>
               </div>
               <div class="beans-rating-selector" id="beansRatingSelector" role="radiogroup" aria-label="Star rating">
@@ -328,12 +326,6 @@
               </div>
               <input type="hidden" id="ratingInput" value="">
             </div>
-
-            <label class="favorite-toggle-card">
-              <input type="checkbox" id="favoriteCheckbox" class="sr-only">
-              <span class="fav-heart-icon" aria-hidden="true">🤍</span>
-              <span class="fav-toggle-text">Loved / Favorite</span>
-            </label>
           </div>
 
           <!-- ========== PHOTO / SCAN ZONE (Displayed FIRST on Log Grain!) ========== -->
@@ -663,6 +655,82 @@
               <span class="ratio-pill" id="detailRatioPill">1:16.7</span>
             </div>
             <div class="recipe-grid-pills" id="detailRecipeGrid"></div>
+          </div>
+
+          <!-- ========== GRAINS DIAL-IN SHOT LOGGER & CALIBRATION GRAPH ========== -->
+          <div id="detailDialInSection" class="dial-in-section" style="display: none;">
+            <div class="dial-in-header">
+              <div class="dial-in-title-group">
+                <h4 class="detail-section-title" style="margin:0;">☕ Espresso Dial-In</h4>
+                <span id="dialInRoastAgeBadge" class="dial-in-age-pill" style="display: none;">Day +14</span>
+              </div>
+              <button type="button" id="toggleAddShotBtn" class="btn btn-primary btn-xs btn-pill">+ Log Shot</button>
+            </div>
+
+            <!-- Inline Quick Shot Form (default: today + Double Espresso + last shot's params) -->
+            <div id="quickShotForm" class="quick-shot-form" style="display: none;">
+              <div class="quick-shot-top-row">
+                <select id="shotMethodInput" class="form-input shot-method-select" aria-label="Shot type">
+                  <option value="Double Espresso" selected>Double Espresso</option>
+                  <option value="Single Espresso">Single Espresso</option>
+                  <option value="Lungo">Lungo</option>
+                  <option value="Pour Over">Pour Over</option>
+                  <option value="Aeropress">Aeropress</option>
+                </select>
+                <span id="shotLiveRatioBadge" class="ratio-badge">1:2.0</span>
+              </div>
+
+              <div class="shot-params-grid">
+                <div class="form-group">
+                  <label for="shotGrindInput" class="form-label">Grind</label>
+                  <input type="text" id="shotGrindInput" class="form-input" placeholder="14">
+                </div>
+                <div class="form-group">
+                  <label for="shotDoseInput" class="form-label">In (g)</label>
+                  <input type="number" step="0.1" id="shotDoseInput" class="form-input" placeholder="18">
+                </div>
+                <div class="form-group">
+                  <label for="shotYieldInput" class="form-label">Out (g)</label>
+                  <input type="number" step="0.5" id="shotYieldInput" class="form-input" placeholder="36">
+                </div>
+                <div class="form-group">
+                  <label for="shotTimeInput" class="form-label">Sec</label>
+                  <input type="number" step="1" id="shotTimeInput" class="form-input" placeholder="28">
+                </div>
+              </div>
+
+              <!-- 3 Instant Tap Presets + 1-10 Balance Spectrum -->
+              <div class="shot-balance-block">
+                <div class="rating-label-row">
+                  <label for="shotBalanceInput" class="form-label">Taste balance (1–10)</label>
+                  <span id="shotBalanceBadge" class="shot-balance-badge is-top">✨ Top · 5/10</span>
+                </div>
+                <div class="shot-preset-chips" role="group" aria-label="Quick taste verdict">
+                  <button type="button" class="shot-preset-btn" data-balance="2">🍋 Too Sour</button>
+                  <button type="button" class="shot-preset-btn active" data-balance="5">✨ Top</button>
+                  <button type="button" class="shot-preset-btn" data-balance="8">🍫 Too Bitter</button>
+                </div>
+                <div class="shot-spectrum-wrap">
+                  <span class="spectrum-end">1 Sour</span>
+                  <input type="range" id="shotBalanceInput" min="1" max="10" step="1" value="5" class="cute-range shot-balance-range">
+                  <span class="spectrum-end">10 Bitter</span>
+                </div>
+              </div>
+
+              <div class="quick-shot-actions">
+                <button type="button" id="cancelShotBtn" class="btn btn-secondary btn-xs">Cancel</button>
+                <button type="button" id="saveShotBtn" class="btn btn-primary btn-xs btn-pill">✓ Save Today's Shot</button>
+              </div>
+            </div>
+
+            <!-- Smart Best-Setting / Next-Shot Recommendation -->
+            <div id="dialInInsightBox" class="dial-in-insight" style="display: none;"></div>
+
+            <!-- SVG Calibration Graph (Sour 1 -> Top 5 -> Bitter 10 vs Roast Age / Shots) -->
+            <div id="dialInChartWrap" class="dial-in-chart-wrap" style="display: none;"></div>
+
+            <!-- Shot Log History -->
+            <div id="dialInHistoryList" class="dial-in-history-list"></div>
           </div>
 
           <div id="detailSensoryPillsRow" class="sensory-pills-row" style="display: none;">

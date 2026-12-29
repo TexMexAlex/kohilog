@@ -261,6 +261,11 @@ const SAMPLE_COFFEES = [
       vibe: 5
     },
     favorite: true,
+    shots: [
+      { id: 'shot-1', date: '2026-10-08', method: 'Double Espresso', grind: '16', dose: 18, yieldG: 36, timeSec: 21, balance: 2 },
+      { id: 'shot-2', date: '2026-10-11', method: 'Double Espresso', grind: '13', dose: 18, yieldG: 36, timeSec: 36, balance: 8 },
+      { id: 'shot-3', date: '2026-10-14', method: 'Double Espresso', grind: '14.5', dose: 18, yieldG: 38, timeSec: 28, balance: 5 }
+    ],
     photo: createKawaBagStickerSVG(),
     cutoutPhoto: createKawaBagStickerSVG(),
     isCutout: true

@@ -145,7 +145,6 @@
     parseMapsUrlBtn: document.getElementById('parseMapsUrlBtn'),
     searchMapsBtn: document.getElementById('searchMapsBtn'),
     placeNameInput: document.getElementById('placeNameInput'),
-    autoFillNameBtn: document.getElementById('autoFillNameBtn'),
     placeSuggestionsDropdown: document.getElementById('placeSuggestionsDropdown'),
     placeAutofillBanner: document.getElementById('placeAutofillBanner'),
     placeAutofillText: document.getElementById('placeAutofillText'),
@@ -325,6 +324,25 @@
     detailExtractionBox: document.getElementById('detailExtractionBox'),
     detailRatioPill: document.getElementById('detailRatioPill'),
     detailRecipeGrid: document.getElementById('detailRecipeGrid'),
+
+    // Grains Dial-In Logger & Graph
+    detailDialInSection: document.getElementById('detailDialInSection'),
+    dialInRoastAgeBadge: document.getElementById('dialInRoastAgeBadge'),
+    toggleAddShotBtn: document.getElementById('toggleAddShotBtn'),
+    quickShotForm: document.getElementById('quickShotForm'),
+    shotMethodInput: document.getElementById('shotMethodInput'),
+    shotLiveRatioBadge: document.getElementById('shotLiveRatioBadge'),
+    shotGrindInput: document.getElementById('shotGrindInput'),
+    shotDoseInput: document.getElementById('shotDoseInput'),
+    shotYieldInput: document.getElementById('shotYieldInput'),
+    shotTimeInput: document.getElementById('shotTimeInput'),
+    shotBalanceInput: document.getElementById('shotBalanceInput'),
+    shotBalanceBadge: document.getElementById('shotBalanceBadge'),
+    cancelShotBtn: document.getElementById('cancelShotBtn'),
+    saveShotBtn: document.getElementById('saveShotBtn'),
+    dialInInsightBox: document.getElementById('dialInInsightBox'),
+    dialInChartWrap: document.getElementById('dialInChartWrap'),
+    dialInHistoryList: document.getElementById('dialInHistoryList'),
     detailSensoryPillsRow: document.getElementById('detailSensoryPillsRow'),
     detailTastePill: document.getElementById('detailTastePill'),
     detailAromaPill: document.getElementById('detailAromaPill'),
@@ -488,7 +506,8 @@
     }
   }
 
-  function switchMainTab(tabName) {
+  function switchMainTab(tabName, swipeDirection = null) {
+    const prevTab = currentTab;
     currentTab = tabName;
 
     elements.segTabs.forEach(t => {
@@ -497,9 +516,16 @@
       t.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 
-    elements.viewSections.forEach(s => s.classList.remove('active'));
+    elements.viewSections.forEach(s => {
+      s.classList.remove('active', 'slide-from-right', 'slide-from-left');
+    });
     const targetView = document.getElementById(`view-${tabName}`);
-    if (targetView) targetView.classList.add('active');
+    if (targetView) {
+      targetView.classList.add('active');
+      const dir = swipeDirection || (prevTab !== tabName ? (tabName === 'bags' ? 'left' : 'right') : null);
+      if (dir === 'left') targetView.classList.add('slide-from-right');
+      else if (dir === 'right') targetView.classList.add('slide-from-left');
+    }
 
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.style.display = tabName === 'places' ? 'inline-flex' : 'none';
@@ -511,6 +537,42 @@
     }
 
     renderCurrentView();
+  }
+
+  function setupMainSwipeNavigation() {
+    const mainEl = document.querySelector('.main-content');
+    if (!mainEl) return;
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+
+    mainEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (document.querySelectorAll('.modal-overlay.is-open').length > 0) return;
+      // Never hijack map panning or horizontal carousels/strips
+      if (currentTab === 'places' && placesSubMode === 'map') return;
+      if (e.target.closest('.leaflet-container, .detail-carousel-track, .place-photos-strip, .map-country-pills, input, textarea, select')) return;
+
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+
+    mainEl.addEventListener('touchend', (e) => {
+      if (!tracking || !e.changedTouches || e.changedTouches.length === 0) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+
+      // Require intentional horizontal swipe (never interfere with vertical scroll)
+      if (Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+      if (dx < 0 && currentTab === 'places') {
+        switchMainTab('bags', 'left');
+      } else if (dx > 0 && currentTab === 'bags') {
+        switchMainTab('places', 'right');
+      }
+    }, { passive: true });
   }
 
   async function updateStorageQuotaUI() {
@@ -560,12 +622,13 @@
       setTimeout(() => elements.mascotBtn.classList.remove('wobble'), 600);
     });
 
-    // Primary Segmented Control (Places | Grains)
+    // Primary Segmented Control (Places | Grains) + Horizontal Swipe
     elements.segTabs.forEach(tab => {
       tab.addEventListener('click', () => {
         switchMainTab(tab.dataset.tab);
       });
     });
+    setupMainSwipeNavigation();
 
     // Map View Mode Toggle (Cards <-> Map on Places)
     if (elements.placesViewToggleBtn) {
@@ -875,7 +938,33 @@
       elements.parseBagTextBtn.addEventListener('click', handleParseManualBagText);
     }
 
-    // Place Name Live Autocomplete & Unified Auto-Fill
+    // Grains Espresso Dial-In Shot Logger
+    if (elements.toggleAddShotBtn) {
+      elements.toggleAddShotBtn.addEventListener('click', toggleQuickShotForm);
+    }
+    if (elements.cancelShotBtn) {
+      elements.cancelShotBtn.addEventListener('click', () => {
+        if (elements.quickShotForm) elements.quickShotForm.style.display = 'none';
+      });
+    }
+    if (elements.saveShotBtn) {
+      elements.saveShotBtn.addEventListener('click', saveQuickShot);
+    }
+    if (elements.shotDoseInput) elements.shotDoseInput.addEventListener('input', updateShotLiveRatio);
+    if (elements.shotYieldInput) elements.shotYieldInput.addEventListener('input', updateShotLiveRatio);
+    if (elements.shotBalanceInput) {
+      elements.shotBalanceInput.addEventListener('input', () => {
+        setShotBalanceUI(parseInt(elements.shotBalanceInput.value, 10));
+      });
+    }
+    document.querySelectorAll('.shot-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = parseInt(btn.dataset.balance, 10);
+        if (!isNaN(val)) setShotBalanceUI(val);
+      });
+    });
+
+    // Place Name Live Autocomplete (no separate Find button)
     elements.placeNameInput.addEventListener('input', handlePlaceNameInput);
     elements.placeNameInput.addEventListener('keydown', handlePlaceNameKeydown);
     elements.placeNameInput.addEventListener('focus', () => {
@@ -884,11 +973,8 @@
       }
     });
     elements.placeNameInput.addEventListener('blur', () => {
-      setTimeout(hidePlaceSuggestions, 180);
+      setTimeout(hidePlaceSuggestions, 220);
     });
-    if (elements.autoFillNameBtn) {
-      elements.autoFillNameBtn.addEventListener('click', autoFillPlaceFromName);
-    }
 
     // Rating Selector
     elements.beansRatingSelector.addEventListener('click', (e) => {
@@ -1166,12 +1252,24 @@
     return null;
   }
 
-  function buildGoogleMapsUrl(name, lat, lng, address) {
-    const query = encodeURIComponent(name || address || 'Specialty Coffee');
-    if (lat != null && lng != null && !isNaN(lat) && !isNaN(lng)) {
-      return `https://www.google.com/maps/place/${query}/@${Number(lat).toFixed(6)},${Number(lng).toFixed(6)},17z`;
+  function buildGoogleMapsUrl(name, lat, lng, address, city) {
+    if (window.MapsUrlParser && window.MapsUrlParser.buildGoogleMapsUrl) {
+      return window.MapsUrlParser.buildGoogleMapsUrl(name, lat, lng, address, city);
     }
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(' '))}`;
+    const q = [name, address || city].filter(Boolean).join(', ');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'Specialty Coffee')}`;
+  }
+
+  /**
+   * Always open the real Google Maps café listing page (reviews, photos, hours)
+   * unless the user explicitly pasted a deep Google Maps Place URL (place_id / !1s0x / short link).
+   */
+  function getPlaceGoogleMapsUrl(place) {
+    if (!place) return 'https://www.google.com/maps/search/?api=1&query=Specialty+Coffee';
+    const raw = String(place.mapsUrl || '').trim();
+    const isRichPlaceUrl = /(!1s0x|place_id=|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com)/i.test(raw);
+    if (isRichPlaceUrl) return raw;
+    return buildGoogleMapsUrl(place.name, place.lat, place.lng, place.location, place.city);
   }
 
   function setAutofillBanner(message, state = 'success') {
@@ -1350,11 +1448,24 @@
     return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
+  function getRegionalSearchBiasCoords() {
+    if (userGeoLocation) return userGeoLocation;
+    // Use the most recently logged Place with coordinates as a gentle local bias
+    const recentPlace = logs.find(l => l.entryType === 'place' && l.lat != null && l.lng != null);
+    if (recentPlace) return { lat: Number(recentPlace.lat), lng: Number(recentPlace.lng) };
+    // Otherwise infer region from browser timezone (CH / IT / FR / EU — avoids US results first!)
+    if (window.OsmService && window.OsmService.getTimezoneBiasCoords) {
+      return window.OsmService.getTimezoneBiasCoords();
+    }
+    return null;
+  }
+
   async function searchPlacesByName(query, signal) {
     if (!window.OsmService) return [];
+    const bias = getRegionalSearchBiasCoords();
     return window.OsmService.searchPhoton(query, {
-      lat: userGeoLocation ? userGeoLocation.lat : null,
-      lng: userGeoLocation ? userGeoLocation.lng : null,
+      lat: bias ? bias.lat : null,
+      lng: bias ? bias.lng : null,
       lastKnownCity,
       limit: 6,
       signal
@@ -1542,10 +1653,9 @@
       } else {
         if (elements.placePickerWrap) elements.placePickerWrap.style.display = 'flex';
         if (res.reverseAddress && res.reverseAddress.address) {
-          if (!elements.placeLocationInput.value.trim()) {
-            elements.placeLocationInput.value = res.reverseAddress.address;
-            flashAutofilledField(elements.placeLocationInput);
-          }
+          // No café found nearby -> fill ONLY the address/city, never touch Place name!
+          elements.placeLocationInput.value = res.reverseAddress.address;
+          flashAutofilledField(elements.placeLocationInput);
           if (elements.placeCityInput && res.reverseAddress.city) elements.placeCityInput.value = res.reverseAddress.city;
           if (elements.placeCountryInput && res.reverseAddress.country) elements.placeCountryInput.value = res.reverseAddress.country;
           rememberCityFromAddress(res.reverseAddress.address);
@@ -1557,13 +1667,13 @@
             updatePlacePrecisionUI();
           }
           if (interactive) {
-            setAutofillBanner('📍 Area detected — search the café name above (results biased to your position).', 'success');
+            setAutofillBanner('📍 Address filled — no café listed at this spot, just type the café name above.', 'success');
           }
         } else if (interactive) {
           setAutofillBanner(
             res.gpsDenied
-              ? 'Location access declined — search by name or city above, or paste a Maps link.'
-              : 'No café found nearby — search by name or city above.',
+              ? 'Location access declined — type the café name or address manually.'
+              : 'No café found nearby — type the café name above.',
             'warn'
           );
         }
@@ -1779,7 +1889,8 @@
           data.name || elements.placeNameInput.value.trim(),
           data.lat,
           data.lng,
-          data.address || elements.placeLocationInput.value.trim()
+          data.address || elements.placeLocationInput.value.trim(),
+          data.city || (elements.placeCityInput ? elements.placeCityInput.value.trim() : '')
         );
       elements.mapsUrlInput.value = targetMapsUrl;
       isMapsUrlAutoFilled = !options.overwriteMapsUrl;
@@ -1923,9 +2034,21 @@
     const dd = elements.placeSuggestionsDropdown;
     if (!dd) return;
 
+    const rawQuery = elements.placeNameInput.value.trim();
+    const cityHint = elements.placeLocationInput ? elements.placeLocationInput.value.trim() : '';
+    const gmapsSearchUrl = buildGoogleMapsUrl(rawQuery, null, null, cityHint, lastKnownCity);
+
+    const mapsFallbackHtml = `
+      <a href="${gmapsSearchUrl}" target="_blank" rel="noopener noreferrer" class="place-suggestion-maps-fallback" data-action="gmaps-fallback">
+        <span>🗺️ Not listed? Find "${escapeHtml(rawQuery)}" on Google Maps</span>
+        <span>↗</span>
+      </a>
+    `;
+
     if (!currentPlaceSuggestions || currentPlaceSuggestions.length === 0) {
       dd.innerHTML = `
-        <div class="place-suggestion-status">No places found — try adding the city (e.g. "${escapeHtml(elements.placeNameInput.value.trim())} Paris")</div>
+        <div class="place-suggestion-status">No OSM match for "${escapeHtml(rawQuery)}" — keep typing or look it up on Google Maps:</div>
+        ${mapsFallbackHtml}
       `;
       dd.style.display = 'block';
       return;
@@ -1942,7 +2065,7 @@
           ${item.address ? `<div class="place-suggestion-addr">${escapeHtml(item.address)}</div>` : ''}
         </div>
       </div>
-    `).join('');
+    `).join('') + mapsFallbackHtml;
 
     dd.querySelectorAll('.place-suggestion-item').forEach(el => {
       el.addEventListener('mousedown', (e) => {
@@ -1951,6 +2074,13 @@
         selectPlaceSuggestion(idx);
       });
     });
+
+    const fallbackLink = dd.querySelector('[data-action="gmaps-fallback"]');
+    if (fallbackLink) {
+      fallbackLink.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+      });
+    }
 
     dd.style.display = 'block';
   }
@@ -1987,9 +2117,9 @@
       if (ddVisible && highlightedSuggestionIdx >= 0) {
         e.preventDefault();
         selectPlaceSuggestion(highlightedSuggestionIdx);
-      } else if (elements.placeNameInput.value.trim().length >= 2 && !elements.placeLocationInput.value.trim()) {
+      } else if (ddVisible && currentPlaceSuggestions.length > 0) {
         e.preventDefault();
-        autoFillPlaceFromName();
+        selectPlaceSuggestion(0);
       }
     } else if (e.key === 'Escape') {
       hidePlaceSuggestions();
@@ -2369,7 +2499,7 @@
         const marker = L.marker([lat, lng], { icon: customIcon });
 
         const coverPhoto = (Array.isArray(place.photos) && place.photos[0]) || place.photo || getDefaultSVG(false);
-        const mapsUrl = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || ''))}`;
+        const mapsUrl = getPlaceGoogleMapsUrl(place);
 
         const popupContent = document.createElement('div');
         popupContent.className = 'map-popup-card';
@@ -2782,7 +2912,7 @@
       ? `<div class="card-photo-count-badge">📷 ${aggregatedPhotos.length}</div>`
       : '';
 
-    const mapsLink = place.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.location || place.city || ''))}`;
+    const mapsLink = getPlaceGoogleMapsUrl(place);
     const tagsHtml = (place.tags || []).slice(0, 2).map(t => `<span class="tag-pill tag-flavor">${escapeHtml(t)}</span>`).join('');
     const ratingHtml = place.rating != null
       ? `<div class="card-rating-badge">★ ${place.rating.toFixed(1)}</div>`
@@ -3117,12 +3247,7 @@
       if (elements.detailLocBullet) {
         elements.detailLocBullet.style.display = hasLoc ? 'inline' : 'none';
       }
-      if (log.mapsUrl) {
-        elements.detailMapsLink.href = log.mapsUrl;
-      } else {
-        const q = encodeURIComponent(`${log.name} ${displayLoc || ''}`);
-        elements.detailMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${q}`;
-      }
+      elements.detailMapsLink.href = getPlaceGoogleMapsUrl(log);
       elements.detailMapsLink.style.display = 'inline-flex';
     }
 
@@ -3167,6 +3292,13 @@
       `;
     } else {
       elements.detailExtractionBox.style.display = 'none';
+    }
+
+    // Grains Espresso Dial-In Logger & Calibration Graph
+    if (isBag) {
+      renderDetailDialIn(log);
+    } else if (elements.detailDialInSection) {
+      elements.detailDialInSection.style.display = 'none';
     }
 
     elements.detailMetaPills.innerHTML = '';
@@ -3232,6 +3364,257 @@
     elements.detailNotes.textContent = hasNotes ? log.notes : '';
 
     openModal(elements.detailModal);
+  }
+
+  // ==========================================
+  // GRAINS ESPRESSO DIAL-IN LOGGER & CALIBRATION GRAPH
+  // ==========================================
+
+  function daysBetweenDates(startStr, endStr) {
+    if (!startStr || !endStr) return null;
+    const a = new Date(`${startStr}T12:00:00`);
+    const b = new Date(`${endStr}T12:00:00`);
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) return null;
+    const diff = Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
+    return diff >= 0 ? diff : null;
+  }
+
+  function classifyShotBalance(val) {
+    const n = Number(val);
+    if (n <= 3) return { cls: 'is-sour', emoji: '🍋', label: 'Too Sour', short: 'Sour' };
+    if (n >= 7) return { cls: 'is-bitter', emoji: '🍫', label: 'Too Bitter', short: 'Bitter' };
+    return { cls: 'is-top', emoji: '✨', label: 'Top', short: 'Top' };
+  }
+
+  function setShotBalanceUI(val) {
+    const n = Math.max(1, Math.min(10, parseInt(val, 10) || 5));
+    if (elements.shotBalanceInput) elements.shotBalanceInput.value = n;
+    const info = classifyShotBalance(n);
+    if (elements.shotBalanceBadge) {
+      elements.shotBalanceBadge.textContent = `${info.emoji} ${info.label} · ${n}/10`;
+      elements.shotBalanceBadge.className = `shot-balance-badge ${info.cls}`;
+    }
+    document.querySelectorAll('.shot-preset-btn').forEach(btn => {
+      const bVal = parseInt(btn.dataset.balance, 10);
+      const active = (bVal === 2 && n <= 3) || (bVal === 5 && n >= 4 && n <= 6) || (bVal === 8 && n >= 7);
+      btn.classList.toggle('active', active);
+    });
+  }
+
+  function updateShotLiveRatio() {
+    if (!elements.shotLiveRatioBadge) return;
+    const dose = parseFloat(elements.shotDoseInput ? elements.shotDoseInput.value : '');
+    const yieldG = parseFloat(elements.shotYieldInput ? elements.shotYieldInput.value : '');
+    if (dose > 0 && yieldG > 0) {
+      elements.shotLiveRatioBadge.textContent = `1:${(yieldG / dose).toFixed(1)}`;
+    } else {
+      elements.shotLiveRatioBadge.textContent = '1:2.0';
+    }
+  }
+
+  function toggleQuickShotForm() {
+    if (!elements.quickShotForm || !activeDetailLog) return;
+    const opening = elements.quickShotForm.style.display === 'none';
+    if (!opening) {
+      elements.quickShotForm.style.display = 'none';
+      return;
+    }
+
+    // Pre-fill from last logged shot (or crisp Double Espresso defaults: 18g -> 36g in 28s)
+    const shots = Array.isArray(activeDetailLog.shots) ? activeDetailLog.shots : [];
+    const last = shots.length > 0 ? shots[shots.length - 1] : null;
+    if (elements.shotMethodInput) elements.shotMethodInput.value = (last && last.method) || 'Double Espresso';
+    if (elements.shotGrindInput) elements.shotGrindInput.value = (last && last.grind) || '';
+    if (elements.shotDoseInput) elements.shotDoseInput.value = (last && last.dose) || 18;
+    if (elements.shotYieldInput) elements.shotYieldInput.value = (last && last.yieldG) || 36;
+    if (elements.shotTimeInput) elements.shotTimeInput.value = (last && last.timeSec) || 28;
+    setShotBalanceUI(5);
+    updateShotLiveRatio();
+    elements.quickShotForm.style.display = 'flex';
+  }
+
+  async function saveQuickShot() {
+    if (!activeDetailLog || activeDetailLog.entryType !== 'bag') return;
+
+    const shot = {
+      id: `shot-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      date: getTodayDateString(),
+      method: elements.shotMethodInput ? elements.shotMethodInput.value : 'Double Espresso',
+      grind: elements.shotGrindInput ? elements.shotGrindInput.value.trim() : '',
+      dose: parseFloat(elements.shotDoseInput ? elements.shotDoseInput.value : '') || 18,
+      yieldG: parseFloat(elements.shotYieldInput ? elements.shotYieldInput.value : '') || 36,
+      timeSec: parseInt(elements.shotTimeInput ? elements.shotTimeInput.value : '', 10) || 28,
+      balance: parseInt(elements.shotBalanceInput ? elements.shotBalanceInput.value : '5', 10) || 5
+    };
+
+    if (!Array.isArray(activeDetailLog.shots)) activeDetailLog.shots = [];
+    activeDetailLog.shots.push(shot);
+
+    await window.coffeeDB.save(activeDetailLog);
+    const idx = logs.findIndex(l => l.id === activeDetailLog.id);
+    if (idx >= 0) logs[idx] = activeDetailLog;
+
+    if (elements.quickShotForm) elements.quickShotForm.style.display = 'none';
+    renderDetailDialIn(activeDetailLog);
+    showToast('Shot logged! ☕📊');
+  }
+
+  async function deleteShot(shotId) {
+    if (!activeDetailLog || !Array.isArray(activeDetailLog.shots)) return;
+    activeDetailLog.shots = activeDetailLog.shots.filter(s => s.id !== shotId);
+    await window.coffeeDB.save(activeDetailLog);
+    const idx = logs.findIndex(l => l.id === activeDetailLog.id);
+    if (idx >= 0) logs[idx] = activeDetailLog;
+    renderDetailDialIn(activeDetailLog);
+    showToast('Shot removed');
+  }
+
+  function renderDialInChartSvg(shots, roastDate) {
+    const W = 340;
+    const H = 168;
+    const padL = 34;
+    const padR = 18;
+    const padT = 22;
+    const padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    // Y maps balance 1 (bottom = Too Sour) -> 10 (top = Too Bitter), 4..6 = Green Sweet Spot Band!
+    const yFor = (bal) => padT + plotH - ((Math.max(1, Math.min(10, bal)) - 1) / 9) * plotH;
+    const xFor = (idx, total) => total === 1 ? padL + plotW / 2 : padL + (idx / (total - 1)) * plotW;
+
+    const bandTop = yFor(6.4);
+    const bandBottom = yFor(3.6);
+
+    const points = shots.map((s, idx) => ({
+      x: xFor(idx, shots.length),
+      y: yFor(s.balance),
+      shot: s,
+      info: classifyShotBalance(s.balance),
+      dayPost: daysBetweenDates(roastDate, s.date)
+    }));
+
+    const polyStr = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+    const dotsSvg = points.map((p, idx) => {
+      const fill = p.info.cls === 'is-top' ? '#81B29A' : (p.info.cls === 'is-sour' ? '#F2CC8F' : '#E07A5F');
+      const grindLabel = p.shot.grind ? `G:${p.shot.grind}` : `#${idx + 1}`;
+      const xLabel = p.dayPost != null ? `D+${p.dayPost}` : (p.shot.date ? p.shot.date.slice(5) : `#${idx + 1}`);
+      const labelY = p.y < padT + 20 ? p.y + 16 : p.y - 11;
+      return `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="${fill}" stroke="#2D231E" stroke-width="2"/>
+        <text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="9" font-weight="800" fill="#251D18">${escapeHtml(grindLabel)}</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="9" font-weight="700" fill="#7E7068">${escapeHtml(xLabel)}</text>
+      `;
+    }).join('');
+
+    return `
+      <svg class="dial-in-chart-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dial-in taste balance chart">
+        <!-- Green Sweet-Spot Band (4..6 = Top) -->
+        <rect x="${padL}" y="${bandTop.toFixed(1)}" width="${plotW}" height="${(bandBottom - bandTop).toFixed(1)}" rx="6" fill="#EDF5F1"/>
+        <line x1="${padL}" y1="${yFor(5).toFixed(1)}" x2="${W - padR}" y2="${yFor(5).toFixed(1)}" stroke="#81B29A" stroke-width="1.4" stroke-dasharray="4,3"/>
+
+        <!-- Horizontal Guides -->
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#EFE7DF" stroke-width="1"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#2D231E" stroke-width="1.4"/>
+
+        <!-- Y-Axis Labels -->
+        <text x="${padL - 5}" y="${padT + 4}" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="8.5" font-weight="800" fill="#A44A33">Bitter</text>
+        <text x="${padL - 5}" y="${(yFor(5) + 3).toFixed(1)}" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="9" font-weight="800" fill="#2E604A">Top</text>
+        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="8.5" font-weight="800" fill="#9A7209">Sour</text>
+
+        ${points.length > 1 ? `<polyline fill="none" stroke="#2D231E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${polyStr}"/>` : ''}
+        ${dotsSvg}
+      </svg>
+    `;
+  }
+
+  function renderDetailDialIn(bag) {
+    if (!elements.detailDialInSection) return;
+    elements.detailDialInSection.style.display = 'flex';
+    if (elements.quickShotForm) elements.quickShotForm.style.display = 'none';
+
+    // Show today's post-roast age if roastDate is set
+    const ageToday = daysBetweenDates(bag.roastDate, getTodayDateString());
+    if (elements.dialInRoastAgeBadge) {
+      if (ageToday != null) {
+        elements.dialInRoastAgeBadge.textContent = `Day +${ageToday} post-roast`;
+        elements.dialInRoastAgeBadge.style.display = 'inline-block';
+      } else {
+        elements.dialInRoastAgeBadge.style.display = 'none';
+      }
+    }
+
+    const shots = Array.isArray(bag.shots) ? bag.shots : [];
+
+    if (shots.length === 0) {
+      if (elements.dialInChartWrap) elements.dialInChartWrap.style.display = 'none';
+      if (elements.dialInInsightBox) {
+        elements.dialInInsightBox.className = 'dial-in-insight is-tip';
+        elements.dialInInsightBox.textContent = 'Tap + Log Shot after pulling an espresso to track grind, ratio & sour/bitter balance over time.';
+        elements.dialInInsightBox.style.display = 'block';
+      }
+      if (elements.dialInHistoryList) elements.dialInHistoryList.innerHTML = '';
+      return;
+    }
+
+    // Build calibration chart (last 8 shots chronologically)
+    const chartShots = shots.slice(-8);
+    if (elements.dialInChartWrap) {
+      elements.dialInChartWrap.innerHTML = renderDialInChartSvg(chartShots, bag.roastDate);
+      elements.dialInChartWrap.style.display = 'block';
+    }
+
+    // Smart Insight: Best Top shot OR actionable next-shot advice
+    if (elements.dialInInsightBox) {
+      const topShots = shots.filter(s => s.balance >= 4 && s.balance <= 6);
+      if (topShots.length > 0) {
+        const best = topShots.reduce((a, b) => Math.abs(b.balance - 5) <= Math.abs(a.balance - 5) ? b : a);
+        const dayPost = daysBetweenDates(bag.roastDate, best.date);
+        const ratio = best.dose > 0 ? `1:${(best.yieldG / best.dose).toFixed(1)}` : '';
+        elements.dialInInsightBox.className = 'dial-in-insight';
+        elements.dialInInsightBox.textContent = `🏆 Sweet spot${dayPost != null ? ` (D+${dayPost})` : ''}: ${best.grind ? `Grind ${best.grind} · ` : ''}${best.dose}g → ${best.yieldG}g (${ratio}) in ${best.timeSec}s`;
+      } else {
+        const latest = shots[shots.length - 1];
+        elements.dialInInsightBox.className = 'dial-in-insight is-tip';
+        elements.dialInInsightBox.textContent = latest.balance <= 3
+          ? '🍋 Last shot was too sour — try grinding finer or pulling +3–5s longer.'
+          : '🍫 Last shot was too bitter — try grinding coarser or stopping slightly earlier.';
+      }
+      elements.dialInInsightBox.style.display = 'block';
+    }
+
+    // Render newest-first compact shot history list
+    if (elements.dialInHistoryList) {
+      const reversed = [...shots].reverse();
+      elements.dialInHistoryList.innerHTML = reversed.map(s => {
+        const info = classifyShotBalance(s.balance);
+        const dayPost = daysBetweenDates(bag.roastDate, s.date);
+        const dateTag = dayPost != null ? `D+${dayPost} · ${formatDate(s.date)}` : formatDate(s.date);
+        const specs = [
+          s.grind ? `Grind ${escapeHtml(s.grind)}` : '',
+          `${s.dose}g → ${s.yieldG}g`,
+          `${s.timeSec}s`
+        ].filter(Boolean).join(' · ');
+
+        return `
+          <div class="shot-history-row">
+            <div class="shot-history-main">
+              <span class="shot-history-specs">${specs}</span>
+              <span class="shot-history-meta">${escapeHtml(s.method || 'Double Espresso')} · ${escapeHtml(dateTag)}</span>
+            </div>
+            <div class="shot-history-right">
+              <span class="shot-balance-badge ${info.cls}">${info.emoji} ${info.short} ${s.balance}/10</span>
+              <button type="button" class="shot-del-btn" data-shot-del="${escapeHtml(s.id)}" aria-label="Delete shot">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      elements.dialInHistoryList.querySelectorAll('[data-shot-del]').forEach(btn => {
+        btn.addEventListener('click', () => deleteShot(btn.dataset.shotDel));
+      });
+    }
   }
 
   // ==========================================
@@ -3664,6 +4047,8 @@
       }
     } else {
       logData.roaster = roaster;
+      const existingBag = editingLogId ? logs.find(l => l.id === editingLogId) : null;
+      logData.shots = (existingBag && Array.isArray(existingBag.shots)) ? existingBag.shots : [];
       logData.origin = elements.bagOriginInput.value.trim();
       logData.boughtAt = elements.bagBoughtAtInput ? elements.bagBoughtAtInput.value.trim() : '';
       logData.process = elements.bagProcessInput.value;

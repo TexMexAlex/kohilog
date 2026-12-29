@@ -4775,6 +4775,324 @@ button, a, input, select, summary {
   }
 }
 
+/* ==========================================================================
+   v9: Photo-First Log Place, Compact Favorite Pill, Swipe Views & Dial-In Graph
+   ========================================================================== */
+
+/* Photo FIRST for BOTH Log Place and Log Grain! */
+.coffee-form .photo-picker-section {
+  order: -1;
+}
+
+/* Compact inline Favorite pill next to Rating (replaces giant full-width bar) */
+.favorite-pill-compact {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  padding: 4px 11px !important;
+  border-radius: var(--radius-pill) !important;
+  border: 1.8px solid var(--border-color) !important;
+  background-color: #FFFFFF;
+  box-shadow: 2px 2px 0 var(--border-color) !important;
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.favorite-pill-compact.active {
+  background-color: var(--accent-berry-light) !important;
+  border-color: var(--accent-berry) !important;
+}
+
+.favorite-pill-compact .fav-heart-icon {
+  font-size: 0.92rem;
+}
+
+/* Directional swipe transition for Places <-> Grains */
+.view-section.slide-from-right {
+  animation: slideTabFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-section.slide-from-left {
+  animation: slideTabFromLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideTabFromRight {
+  from { opacity: 0.4; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideTabFromLeft {
+  from { opacity: 0.4; transform: translateX(-26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Dropdown "Search on Google Maps ↗" footer item */
+.place-suggestion-maps-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--accent-honey-light);
+  border-top: 1.5px solid var(--border-color);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-main);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.place-suggestion-maps-fallback:hover {
+  background-color: #F8E5C3;
+}
+
+/* Grains Espresso Dial-In Logger & Calibration Graph */
+.dial-in-section {
+  background-color: #FFFDF8;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: 3px 3px 0 var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dial-in-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dial-in-header .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dial-in-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dial-in-age-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-honey-light);
+  border: 1.5px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.quick-shot-form {
+  background-color: var(--bg-subtle);
+  border: 1.8px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quick-shot-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shot-method-select {
+  flex: 1;
+  padding: 7px 10px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700;
+}
+
+.shot-params-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.shot-params-grid .form-label {
+  font-size: 0.72rem;
+}
+
+.shot-params-grid .form-input {
+  padding: 7px 6px !important;
+  font-size: 0.88rem !important;
+  text-align: center;
+  min-width: 0;
+}
+
+.shot-balance-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shot-balance-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+}
+
+.shot-balance-badge.is-sour {
+  background-color: #FFF4CC;
+  color: #7A5C00;
+}
+
+.shot-balance-badge.is-top {
+  background-color: var(--accent-matcha-light);
+  border-color: var(--accent-matcha);
+  color: #255740;
+}
+
+.shot-balance-badge.is-bitter {
+  background-color: #FBE6E0;
+  border-color: var(--primary);
+  color: #8C3420;
+}
+
+.shot-preset-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.shot-preset-btn {
+  padding: 7px 4px;
+  border-radius: var(--radius-pill);
+  border: 1.8px solid var(--border-color);
+  background-color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.shot-preset-btn.active {
+  background-color: var(--border-color);
+  color: #FFFFFF;
+}
+
+.shot-spectrum-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spectrum-end {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.quick-shot-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dial-in-insight {
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-matcha-light);
+  border: 1.5px solid var(--accent-matcha);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #24523C;
+  line-height: 1.35;
+}
+
+.dial-in-insight.is-tip {
+  background-color: var(--accent-honey-light);
+  border-color: #D4A373;
+  color: #6B4720;
+}
+
+.dial-in-chart-wrap {
+  width: 100%;
+  background-color: #FFFFFF;
+  border: 1.8px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px 6px 4px;
+  overflow: hidden;
+}
+
+.dial-in-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.dial-in-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shot-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  font-size: 0.78rem;
+}
+
+.shot-history-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shot-history-specs {
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.shot-history-meta {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.shot-history-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.shot-del-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-color);
+  background: #FFFFFF;
+  color: var(--text-muted);
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+
 @media (max-width: 380px) {
   .header-btn-label {
     display: none;

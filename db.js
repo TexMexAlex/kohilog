@@ -92,6 +92,11 @@ class CoffeeDB {
       entry.photo = photoList[0];
     }
 
+    // 1b. Grain dial-in shots history
+    if (entry.entryType === 'bag' && !Array.isArray(entry.shots)) {
+      entry.shots = [];
+    }
+
     // 2. Place-specific structured location metadata
     if (entry.entryType === 'place') {
       if (!entry.city && entry.location) {

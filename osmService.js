@@ -187,17 +187,53 @@
     };
   }
 
+  const TIMEZONE_REGION_CENTERS = {
+    'Europe/Zurich': { lat: 46.5197, lng: 6.6323, label: 'Switzerland' },
+    'Europe/Rome': { lat: 45.4642, lng: 9.1900, label: 'Italy' },
+    'Europe/Paris': { lat: 48.8566, lng: 2.3522, label: 'France' },
+    'Europe/Copenhagen': { lat: 55.6761, lng: 12.5683, label: 'Denmark' },
+    'Europe/Amsterdam': { lat: 52.3676, lng: 4.9041, label: 'Netherlands' },
+    'Europe/Brussels': { lat: 50.8503, lng: 4.3517, label: 'Belgium' },
+    'Europe/Berlin': { lat: 52.5200, lng: 13.4050, label: 'Germany' },
+    'Europe/Vienna': { lat: 48.2082, lng: 16.3738, label: 'Austria' },
+    'Europe/London': { lat: 51.5074, lng: -0.1278, label: 'UK' },
+    'Europe/Madrid': { lat: 40.4168, lng: -3.7038, label: 'Spain' },
+    'Europe/Lisbon': { lat: 38.7223, lng: -9.1393, label: 'Portugal' },
+    'Europe/Stockholm': { lat: 59.3293, lng: 18.0686, label: 'Sweden' },
+    'Europe/Oslo': { lat: 59.9139, lng: 10.7522, label: 'Norway' },
+    'Asia/Tokyo': { lat: 35.6762, lng: 139.6503, label: 'Japan' },
+    'Asia/Seoul': { lat: 37.5665, lng: 126.9780, label: 'South Korea' },
+    'Australia/Melbourne': { lat: -37.8136, lng: 144.9631, label: 'Australia' },
+    'Australia/Sydney': { lat: -33.8688, lng: 151.2093, label: 'Australia' }
+  };
+
+  /**
+   * Infer a gentle regional center from the browser's timezone (0 permissions, 100% offline)
+   * so users in Switzerland / Italy / Europe don't get US cafés ranked first!
+   */
+  function getTimezoneBiasCoords() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz && TIMEZONE_REGION_CENTERS[tz]) return TIMEZONE_REGION_CENTERS[tz];
+      if (tz && tz.startsWith('Europe/')) return { lat: 46.8, lng: 7.5, label: 'Europe' };
+    } catch (e) {}
+    return null;
+  }
+
   /**
    * Single-field search ("Name or city...") via Photon ONLY (no Nominatim on typing!).
-   * Supports lat/lon geographic bias, hyphen/accent normalization (e.g. "Ko-Lab"), and detects city centers.
+   * Supports lat/lon geographic bias (explicit GPS -> fallback timezone region), hyphen/accent normalization, and city centers.
    */
   async function searchPhoton(query, options = {}) {
     const trimmed = String(query || '').trim();
     if (trimmed.length < 2) return [];
 
-    const { lat, lng, lastKnownCity = '', limit = 6, signal, timeoutMs = 5500 } = options;
+    const tzBias = (options.lat == null || options.lng == null) ? getTimezoneBiasCoords() : null;
+    const lat = options.lat != null ? options.lat : (tzBias ? tzBias.lat : null);
+    const lng = options.lng != null ? options.lng : (tzBias ? tzBias.lng : null);
+    const { lastKnownCity = '', limit = 6, signal, timeoutMs = 5500 } = options;
     const geoParams = (lat != null && lng != null)
-      ? `&lat=${Number(lat).toFixed(5)}&lon=${Number(lng).toFixed(5)}`
+      ? `&lat=${Number(lat).toFixed(5)}&lon=${Number(lng).toFixed(5)}&location_bias_scale=0.35`
       : '';
 
     const results = [];
@@ -291,7 +327,12 @@
       if (normName === normQ) s += 50;
       else if (normName.startsWith(normQ) || normName.includes(normQ)) s += 30;
       if (item.distance != null && isFinite(item.distance)) {
-        s += Math.max(0, 25 - (item.distance / 1000) * 0.35);
+        const km = item.distance / 1000;
+        if (km < 25) s += 45;
+        else if (km < 150) s += 32;
+        else if (km < 600) s += 20;
+        else if (km < 1500) s += 8;
+        else if (km > 3500) s -= 35; // Penalize other continents (e.g. US results when user is in CH/IT/EU)
       }
       return s;
     };
@@ -335,6 +376,7 @@
     formatDistance,
     normalizeToken,
     buildQueryVariants,
+    getTimezoneBiasCoords,
     queryOverpassCafes,
     reverseGeocode,
     searchPhoton,

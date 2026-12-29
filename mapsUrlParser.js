@@ -203,12 +203,30 @@
     };
   }
 
-  function buildGoogleMapsUrl(name, lat, lng, address) {
-    const query = encodeURIComponent(name || address || 'Specialty Coffee');
-    if (lat != null && lng != null && !isNaN(lat) && !isNaN(lng)) {
-      return `https://www.google.com/maps/place/${query}/@${Number(lat).toFixed(6)},${Number(lng).toFixed(6)},17z`;
+  /**
+   * Build an official Google Maps Search URL that opens the actual café listing page
+   * (reviews, hours, photos, directions) rather than dropping a bare coordinate pin.
+   */
+  function buildGoogleMapsUrl(name, lat, lng, address, city) {
+    const cleanName = String(name || '').trim();
+    const cleanAddr = String(address || '').trim();
+    const cleanCity = String(city || '').trim();
+
+    const parts = [];
+    if (cleanName) parts.push(cleanName);
+    if (cleanAddr && (!cleanName || !cleanAddr.toLowerCase().includes(cleanName.toLowerCase()))) {
+      parts.push(cleanAddr);
+    } else if (cleanCity && (!cleanName || !cleanName.toLowerCase().includes(cleanCity.toLowerCase()))) {
+      parts.push(cleanCity);
     }
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(' '))}`;
+
+    if (parts.length > 0) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parts.join(', '))}`;
+    }
+    if (lat != null && lng != null && !isNaN(lat) && !isNaN(lng)) {
+      return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+    }
+    return 'https://www.google.com/maps/search/?api=1&query=Specialty+Coffee';
   }
 
   return {

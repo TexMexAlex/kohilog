@@ -118,6 +118,11 @@
           <span class="view-toggle-icon" aria-hidden="true">🗺️</span>
           <span class="view-toggle-text">Map</span>
         </button>
+
+        <button type="button" class="view-mode-toggle" id="bagsViewToggleBtn" style="display: none;" title="Switch between Cards and 3D Coffee World view" aria-label="Switch to World Globe view">
+          <span class="view-toggle-icon" aria-hidden="true">🌍</span>
+          <span class="view-toggle-text">World</span>
+        </button>
       </section>
 
       <!-- VIEW 1: PLACES (CARDS & FULL-BLEED INTERACTIVE MAP WITH FLOATING CONTROLS) -->
@@ -138,9 +143,31 @@
         </div>
       </section>
 
-      <!-- VIEW 2: GRAINS (DYNAMIC 2-COLUMN BENTO GRID) -->
+      <!-- VIEW 2: GRAINS (DYNAMIC 2-COLUMN BENTO GRID + 3D COFFEE WORLD GLOBE) -->
       <section id="view-bags" class="view-section">
         <div id="bagsGrid" class="bags-collection-grid"></div>
+
+        <!-- Interactive 3D Rotating Coffee Origin Globe -->
+        <div id="bagsWorldView" class="world-globe-container" style="display: none;">
+          <div class="world-globe-card">
+            <div class="world-globe-floating-top">
+              <div id="worldOriginPills" class="map-country-pills" role="group" aria-label="Filter globe by coffee origin"></div>
+              <button type="button" id="resetWorldGlobeBtn" class="btn-map-pill btn-map-recenter" title="Reset globe" aria-label="Reset globe rotation">
+                🌍 All
+              </button>
+            </div>
+
+            <div class="world-canvas-wrap">
+              <canvas id="coffeeWorldCanvas" class="world-globe-canvas" aria-label="Interactive 3D coffee origin world globe"></canvas>
+            </div>
+
+            <div class="world-globe-caption" id="worldGlobeCaption">
+              <span>Drag to spin · Highlighted countries show your coffee origins</span>
+            </div>
+          </div>
+
+          <div id="worldOriginGrainsList" class="world-origin-grains-list"></div>
+        </div>
       </section>
     </main>
 
@@ -310,19 +337,20 @@
                 <div class="rating-badge-actions">
                   <span class="rating-number-badge is-unset" id="ratingValueBadge">Not rated</span>
                   <button type="button" id="clearRatingBtn" class="btn-link-micro" style="display: none;" aria-label="Clear rating">Reset</button>
-                  <label class="favorite-toggle-card favorite-pill-compact" title="Toggle favorite">
-                    <input type="checkbox" id="favoriteCheckbox" class="sr-only">
-                    <span class="fav-heart-icon" aria-hidden="true">🤍</span>
-                    <span class="fav-toggle-text">Loved</span>
-                  </label>
                 </div>
               </div>
-              <div class="beans-rating-selector" id="beansRatingSelector" role="radiogroup" aria-label="Star rating">
-                <button type="button" class="bean-star" data-rating="1" aria-label="1 star">★</button>
-                <button type="button" class="bean-star" data-rating="2" aria-label="2 stars">★</button>
-                <button type="button" class="bean-star" data-rating="3" aria-label="3 stars">★</button>
-                <button type="button" class="bean-star" data-rating="4" aria-label="4 stars">★</button>
-                <button type="button" class="bean-star" data-rating="5" aria-label="5 stars">★</button>
+              <div class="rating-stars-loved-row">
+                <div class="beans-rating-selector" id="beansRatingSelector" role="radiogroup" aria-label="Star rating">
+                  <button type="button" class="bean-star" data-rating="1" aria-label="1 star">★</button>
+                  <button type="button" class="bean-star" data-rating="2" aria-label="2 stars">★</button>
+                  <button type="button" class="bean-star" data-rating="3" aria-label="3 stars">★</button>
+                  <button type="button" class="bean-star" data-rating="4" aria-label="4 stars">★</button>
+                  <button type="button" class="bean-star" data-rating="5" aria-label="5 stars">★</button>
+                </div>
+                <label class="favorite-toggle-card favorite-pill-compact" title="Toggle favorite" aria-label="Toggle favorite">
+                  <input type="checkbox" id="favoriteCheckbox" class="sr-only">
+                  <span class="fav-heart-icon" aria-hidden="true">🤍</span>
+                </label>
               </div>
               <input type="hidden" id="ratingInput" value="">
             </div>
@@ -363,9 +391,6 @@
               </button>
               <button type="button" id="openCutoutStudioBtn" class="btn btn-primary btn-sm btn-cutout" style="display: none;">
                 <span aria-hidden="true">✂️</span> Cutout
-              </button>
-              <button type="button" id="doodlePhotoBtn" class="btn btn-secondary btn-sm">
-                <span aria-hidden="true">🎨</span> Doodle
               </button>
               <button type="button" id="removePhotoBtn" class="btn btn-outline-danger btn-sm" style="display: none;">
                 <span aria-hidden="true">🗑️</span> Remove
@@ -785,6 +810,7 @@
       <div class="modal-footer detail-footer">
         <button type="button" id="deleteEntryBtn" class="btn btn-outline-danger btn-sm">🗑️ Delete</button>
         <button type="button" id="sharePlaceBtn" class="btn btn-secondary btn-pill btn-sm" style="display: none;" aria-label="Share place card as PNG">📤 Share</button>
+        <button type="button" id="detailLogShotBtn" class="btn btn-secondary btn-pill btn-sm" style="display: none;" aria-label="Log an espresso shot">☕ Log Shot</button>
         <button type="button" id="editEntryBtn" class="btn btn-primary btn-pill btn-sm">✏️ Edit</button>
       </div>
     </div>
@@ -1034,6 +1060,7 @@
   <script src="./osmService.js"></script>
   <script src="./locationResolver.js"></script>
   <script src="./shareCardGenerator.js"></script>
+  <script src="./worldGlobe.js"></script>
   <script src="./bagScanner.js"></script>
   <script src="./sample-data.js"></script>
   <script src="./app.js"></script>

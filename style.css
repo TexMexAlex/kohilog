@@ -5093,6 +5093,290 @@ button, a, input, select, summary {
   line-height: 1;
 }
 
+/* ==========================================================================
+   v10: Bento Grid for Places, 3D Coffee World Globe, Clean Rating & Editorial Specs
+   ========================================================================== */
+
+/* Clean Stars + Compact Heart Row (never overflows bottom sheet on 360px/390px!) */
+.rating-stars-loved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rating-stars-loved-row .beans-rating-selector {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.rating-stars-loved-row .favorite-pill-compact {
+  width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  flex: 0 0 42px;
+}
+
+.rating-stars-loved-row .favorite-pill-compact .fav-heart-icon {
+  font-size: 1.15rem;
+}
+
+/* Improved Information Hierarchy: Editorial 2-Column Spec Table instead of noisy pill pile */
+.detail-meta-pills {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  background-color: #FFFDF8;
+  border: 1.8px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.detail-meta-pills:empty {
+  display: none !important;
+}
+
+.detail-meta-pills .meta-pill {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 9px 12px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-bottom: 1px solid #EAE1D7 !important;
+  border-right: 1px solid #EAE1D7 !important;
+  min-width: 0;
+}
+
+.detail-meta-pills .meta-pill:nth-child(2n) {
+  border-right: none !important;
+}
+
+.detail-meta-pills .meta-pill:nth-last-child(1),
+.detail-meta-pills .meta-pill:nth-last-child(2):nth-child(odd) {
+  border-bottom: none !important;
+}
+
+.detail-meta-pills .meta-label {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.detail-meta-pills .meta-val {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+/* 3D Interactive Coffee World Globe View */
+.world-globe-container {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.world-globe-card {
+  position: relative;
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EFE6 100%);
+  border: var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-flat);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.world-globe-floating-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 12px 0;
+  z-index: 5;
+}
+
+.world-globe-floating-top .btn-map-pill {
+  background-color: #FFFFFF;
+  border: 2px solid var(--border-color);
+  box-shadow: 2px 2px 0 var(--border-color);
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.world-globe-floating-top .btn-map-pill.active {
+  background-color: var(--border-color);
+  color: #FFFFFF;
+}
+
+.world-canvas-wrap {
+  width: 100%;
+  height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.world-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.world-globe-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.world-globe-caption {
+  padding: 8px 14px 12px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-top: 1.5px dashed #E2D7CB;
+}
+
+.main-content {
+  overflow-x: clip;
+}
+
+.world-origin-grains-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.world-origin-grains-list .bag-card {
+  min-width: 0;
+}
+
+.world-origin-grains-list .bag-sticker-stage {
+  height: 152px;
+  padding: 10px 8px;
+}
+
+.world-origin-grains-list .bag-sticker-img {
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+}
+
+.world-origin-grains-list .bag-card-content {
+  padding: 10px;
+  gap: 3px;
+}
+
+.world-origin-grains-list .bag-roaster-name {
+  font-size: 0.68rem;
+}
+
+.world-origin-grains-list .bag-coffee-title {
+  font-size: 0.92rem;
+}
+
+.world-origin-grains-list .bag-meta-line {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dynamic 2-Column Bento Grid for PLACES too (matches Grains aesthetic!) */
+.places-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.places-grid.is-single {
+  grid-template-columns: 1fr;
+  max-width: 560px;
+}
+
+.places-grid.is-odd .place-card:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 768px) {
+  .places-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .places-grid.is-single {
+    grid-template-columns: 1fr !important;
+  }
+
+  .places-grid .card-photo-box {
+    height: 132px;
+  }
+
+  .places-grid.is-odd .place-card:first-child .card-photo-box {
+    height: 184px;
+  }
+
+  .places-grid .place-card-body {
+    padding: 10px;
+    gap: 4px;
+  }
+
+  .places-grid .place-card-title {
+    font-size: 0.94rem;
+  }
+
+  .places-grid.is-odd .place-card:first-child .place-card-title {
+    font-size: 1.1rem;
+  }
+
+  .places-grid .place-card-loc {
+    font-size: 0.74rem;
+  }
+
+  .places-grid .place-card-footer {
+    margin-top: 4px;
+    gap: 4px;
+  }
+
+  .places-grid .place-card-tags {
+    display: none;
+  }
+
+  .places-grid.is-odd .place-card:first-child .place-card-tags {
+    display: flex;
+  }
+
+  .places-grid .card-maps-shortcut {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+  }
+
+  .world-canvas-wrap {
+    height: 300px;
+  }
+}
+
 @media (max-width: 380px) {
   .header-btn-label {
     display: none;

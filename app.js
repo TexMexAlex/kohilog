@@ -7,13 +7,26 @@
   let logs = [];
   let currentTab = 'places'; // 'places' or 'bags'
   let placesSubMode = 'cards'; // 'cards' or 'map'
+  let bagsSubMode = 'cards'; // 'cards' or 'world'
   let activeMapCountry = null; // null = all countries, or ISO code like 'FR', 'CH', 'DK'
+  let activeWorldOrigin = null; // null = all origins, or ISO code like 'ET', 'CO'
   let placesMap = null;
   let placesMarkerGroup = null;
+  let worldGlobeRenderer = null;
+  let lastMascotIdx = -1;
   let searchQuery = '';
   let isSearchOpen = false;
   let selectedTags = new Set();
   let editingLogId = null;
+
+  const MOKA_QUOTES = [
+    'Extraction terminée ! ☕✨',
+    'Quoi, encore du travail ?? (눈_눈)☕',
+    'Moka sends warm coffee vibes! (◕‿◕)♡',
+    'Pause flat white obligatoire ! 🥛✨',
+    'Dialed in to perfection! (✧ω✧)',
+    'Trop de caféine, je vibre ! ⚡☕'
+  ];
 
   // Form State
   let currentEntryType = 'place'; // 'place' or 'bag'
@@ -89,6 +102,7 @@
     totalPlacesBadge: document.getElementById('totalPlacesBadge'),
     totalBagsBadge: document.getElementById('totalBagsBadge'),
     placesViewToggleBtn: document.getElementById('placesViewToggleBtn'),
+    bagsViewToggleBtn: document.getElementById('bagsViewToggleBtn'),
     mascotBtn: document.getElementById('mascotBtn'),
 
     // Top-Nav Compact Search Overlay
@@ -112,6 +126,12 @@
     mapCountryPills: document.getElementById('mapCountryPills'),
     btnMapRecenter: document.getElementById('btnMapRecenter'),
     bagsGrid: document.getElementById('bagsGrid'),
+    bagsWorldView: document.getElementById('bagsWorldView'),
+    coffeeWorldCanvas: document.getElementById('coffeeWorldCanvas'),
+    worldOriginPills: document.getElementById('worldOriginPills'),
+    resetWorldGlobeBtn: document.getElementById('resetWorldGlobeBtn'),
+    worldGlobeCaption: document.getElementById('worldGlobeCaption'),
+    worldOriginGrainsList: document.getElementById('worldOriginGrainsList'),
 
     // Stats Drawer
     openStatsBtn: document.getElementById('openStatsBtn'),
@@ -225,7 +245,6 @@
     parseBagTextBtn: document.getElementById('parseBagTextBtn'),
     btnMapsPhoto: document.getElementById('btnMapsPhoto'),
     openCutoutStudioBtn: document.getElementById('openCutoutStudioBtn'),
-    doodlePhotoBtn: document.getElementById('doodlePhotoBtn'),
     removePhotoBtn: document.getElementById('removePhotoBtn'),
     placePhotosStrip: document.getElementById('placePhotosStrip'),
     exifDateBanner: document.getElementById('exifDateBanner'),
@@ -298,6 +317,7 @@
     detailPhoto: document.getElementById('detailPhoto'),
     detailFavToggleBtn: document.getElementById('detailFavToggleBtn'),
     sharePlaceBtn: document.getElementById('sharePlaceBtn'),
+    detailLogShotBtn: document.getElementById('detailLogShotBtn'),
 
     // Lightbox & Share Card Modals
     photoLightboxModal: document.getElementById('photoLightboxModal'),
@@ -506,6 +526,99 @@
     }
   }
 
+  function setBagsViewMode(mode) {
+    bagsSubMode = mode;
+    const isWorld = mode === 'world';
+    if (elements.bagsGrid) elements.bagsGrid.style.display = isWorld ? 'none' : 'grid';
+    if (elements.bagsWorldView) elements.bagsWorldView.style.display = isWorld ? 'flex' : 'none';
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.classList.toggle('is-alt-view', isWorld);
+      elements.bagsViewToggleBtn.setAttribute('aria-label', isWorld ? 'Switch to Cards view' : 'Switch to 3D Coffee World view');
+      elements.bagsViewToggleBtn.querySelector('.view-toggle-icon').textContent = isWorld ? '🗂️' : '🌍';
+      elements.bagsViewToggleBtn.querySelector('.view-toggle-text').textContent = isWorld ? 'Cards' : 'World';
+    }
+    if (isWorld) {
+      initOrUpdateWorldGlobe();
+    } else {
+      if (worldGlobeRenderer) worldGlobeRenderer.stop();
+      renderBags();
+    }
+  }
+
+  function initOrUpdateWorldGlobe() {
+    if (!window.CoffeeWorldGlobe) return;
+    const allBags = logs.filter(l => l.entryType === 'bag');
+    const origins = window.CoffeeWorldGlobe.summarizeOrigins(allBags);
+
+    if (activeWorldOrigin && !origins.some(o => o.code === activeWorldOrigin)) {
+      activeWorldOrigin = null;
+    }
+
+    renderWorldOriginPills(origins);
+    renderWorldOriginGrains(allBags, origins);
+
+    if (elements.coffeeWorldCanvas) {
+      if (!worldGlobeRenderer) {
+        worldGlobeRenderer = new window.CoffeeWorldGlobe.GlobeRenderer(elements.coffeeWorldCanvas, (code) => {
+          activeWorldOrigin = activeWorldOrigin === code ? null : code;
+          initOrUpdateWorldGlobe();
+        });
+      }
+      worldGlobeRenderer.setOrigins(origins, activeWorldOrigin);
+      worldGlobeRenderer.start();
+    }
+  }
+
+  function renderWorldOriginPills(origins) {
+    if (!elements.worldOriginPills) return;
+    if (origins.length === 0) {
+      elements.worldOriginPills.innerHTML = '';
+      if (elements.worldGlobeCaption) {
+        elements.worldGlobeCaption.textContent = 'Add an origin (e.g. Ethiopia, Colombia) to your grains to light up the globe!';
+      }
+      return;
+    }
+
+    if (elements.worldGlobeCaption) {
+      const activeObj = origins.find(o => o.code === activeWorldOrigin);
+      elements.worldGlobeCaption.textContent = activeObj
+        ? `${activeObj.flag} ${activeObj.name} — ${activeObj.count} ${activeObj.count === 1 ? 'grain' : 'grains'} logged`
+        : `${origins.length} coffee ${origins.length === 1 ? 'origin' : 'origins'} unlocked · Drag to spin the 3D globe`;
+    }
+
+    elements.worldOriginPills.innerHTML = origins.map(o => `
+      <button type="button"
+        class="btn-map-pill ${activeWorldOrigin === o.code ? 'active' : ''}"
+        data-origin-code="${o.code}"
+        title="${escapeHtml(o.name)}"
+        aria-label="Focus globe on ${escapeHtml(o.name)} (${o.count})"
+        aria-pressed="${activeWorldOrigin === o.code ? 'true' : 'false'}">
+        ${o.flag} ${o.count}
+      </button>
+    `).join('');
+
+    elements.worldOriginPills.querySelectorAll('[data-origin-code]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.originCode;
+        activeWorldOrigin = activeWorldOrigin === code ? null : code;
+        initOrUpdateWorldGlobe();
+      });
+    });
+  }
+
+  function renderWorldOriginGrains(allBags, origins) {
+    const listEl = elements.worldOriginGrainsList;
+    if (!listEl) return;
+    const filtered = activeWorldOrigin
+      ? (origins.find(o => o.code === activeWorldOrigin)?.grains || [])
+      : allBags;
+
+    listEl.innerHTML = '';
+    filtered.forEach(bag => {
+      listEl.appendChild(createBagStickerCard(bag));
+    });
+  }
+
   function switchMainTab(tabName, swipeDirection = null) {
     const prevTab = currentTab;
     currentTab = tabName;
@@ -527,8 +640,15 @@
       else if (dir === 'right') targetView.classList.add('slide-from-left');
     }
 
+    // Keep the right slot permanently occupied (Map on Places, World on Grains) -> ZERO layout jump!
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.style.display = tabName === 'places' ? 'inline-flex' : 'none';
+    }
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.style.display = tabName === 'bags' ? 'inline-flex' : 'none';
+    }
+    if (tabName !== 'bags' && worldGlobeRenderer) {
+      worldGlobeRenderer.stop();
     }
     if (elements.searchInput) {
       elements.searchInput.placeholder = tabName === 'places'
@@ -549,9 +669,10 @@
     mainEl.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
       if (document.querySelectorAll('.modal-overlay.is-open').length > 0) return;
-      // Never hijack map panning or horizontal carousels/strips
+      // Never hijack map panning, 3D globe rotation, or horizontal strips
       if (currentTab === 'places' && placesSubMode === 'map') return;
-      if (e.target.closest('.leaflet-container, .detail-carousel-track, .place-photos-strip, .map-country-pills, input, textarea, select')) return;
+      if (currentTab === 'bags' && bagsSubMode === 'world') return;
+      if (e.target.closest('.leaflet-container, .world-canvas-wrap, .detail-carousel-track, .place-photos-strip, .map-country-pills, input, textarea, select')) return;
 
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
@@ -615,10 +736,13 @@
 
   // Event Listeners
   function setupEventListeners() {
-    // Mascot click animation
+    // Mascot click animation with rotating playful Moka quotes!
     elements.mascotBtn.addEventListener('click', () => {
       elements.mascotBtn.classList.add('wobble');
-      showToast('Moka sends warm coffee vibes! (◕‿◕)♡');
+      let nextIdx = Math.floor(Math.random() * MOKA_QUOTES.length);
+      if (nextIdx === lastMascotIdx) nextIdx = (nextIdx + 1) % MOKA_QUOTES.length;
+      lastMascotIdx = nextIdx;
+      showToast(MOKA_QUOTES[nextIdx]);
       setTimeout(() => elements.mascotBtn.classList.remove('wobble'), 600);
     });
 
@@ -630,10 +754,22 @@
     });
     setupMainSwipeNavigation();
 
-    // Map View Mode Toggle (Cards <-> Map on Places)
+    // Map & 3D World Globe Mode Toggles
     if (elements.placesViewToggleBtn) {
       elements.placesViewToggleBtn.addEventListener('click', () => {
         setPlacesViewMode(placesSubMode === 'map' ? 'cards' : 'map');
+      });
+    }
+    if (elements.bagsViewToggleBtn) {
+      elements.bagsViewToggleBtn.addEventListener('click', () => {
+        setBagsViewMode(bagsSubMode === 'world' ? 'cards' : 'world');
+      });
+    }
+    if (elements.resetWorldGlobeBtn) {
+      elements.resetWorldGlobeBtn.addEventListener('click', () => {
+        activeWorldOrigin = null;
+        if (worldGlobeRenderer) worldGlobeRenderer.autoSpin = true;
+        initOrUpdateWorldGlobe();
       });
     }
 
@@ -778,12 +914,68 @@
           if (currentDelta > 90) {
             card.style.transform = '';
             if (overlay === elements.coffeeModal) closeCoffeeModal();
+            else if (overlay === elements.shareCardModal) closeShareCardModal();
             else closeModal(overlay);
           } else {
             card.style.transform = 'translateY(0)';
             setTimeout(() => { card.style.transition = ''; card.style.transform = ''; }, 210);
           }
         });
+      }
+
+      // Also support native pull-down-to-close from the scroll body when already scrolled to top (scrollTop <= 0)!
+      const scrollBody = card && card.querySelector('.form-scroll-body, .detail-body, .data-modal-body, .share-modal-body');
+      if (scrollBody && card) {
+        let pullStartY = 0;
+        let pullStartX = 0;
+        let isPulling = false;
+        let pullDelta = 0;
+
+        scrollBody.addEventListener('touchstart', (e) => {
+          if (window.innerWidth > 768 || e.touches.length !== 1) return;
+          if (scrollBody.scrollTop > 1) return;
+          if (e.target.closest('.detail-carousel-track, .place-photos-strip, .mini-pin-leaflet, .leaflet-container, input[type="range"]')) return;
+          pullStartY = e.touches[0].clientY;
+          pullStartX = e.touches[0].clientX;
+          isPulling = true;
+          pullDelta = 0;
+        }, { passive: true });
+
+        scrollBody.addEventListener('touchmove', (e) => {
+          if (!isPulling || e.touches.length !== 1) return;
+          if (scrollBody.scrollTop > 1) {
+            isPulling = false;
+            card.style.transform = '';
+            return;
+          }
+          const dy = e.touches[0].clientY - pullStartY;
+          const dx = e.touches[0].clientX - pullStartX;
+          if (dy <= 6 || dy < Math.abs(dx) * 1.2) {
+            if (pullDelta === 0) isPulling = false;
+            return;
+          }
+          e.preventDefault();
+          pullDelta = dy;
+          card.style.transition = 'none';
+          card.style.transform = `translateY(${Math.round(dy * 0.85)}px)`;
+        }, { passive: false });
+
+        scrollBody.addEventListener('touchend', () => {
+          if (!isPulling) return;
+          isPulling = false;
+          if (pullDelta === 0) return;
+          card.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+          if (pullDelta > 95) {
+            card.style.transform = '';
+            if (overlay === elements.coffeeModal) closeCoffeeModal();
+            else if (overlay === elements.shareCardModal) closeShareCardModal();
+            else closeModal(overlay);
+          } else {
+            card.style.transform = 'translateY(0)';
+            setTimeout(() => { card.style.transition = ''; card.style.transform = ''; }, 230);
+          }
+          pullDelta = 0;
+        }, { passive: true });
       }
     });
 
@@ -938,9 +1130,19 @@
       elements.parseBagTextBtn.addEventListener('click', handleParseManualBagText);
     }
 
-    // Grains Espresso Dial-In Shot Logger
+    // Grains Espresso Dial-In Shot Logger (header button + 3rd footer button)
     if (elements.toggleAddShotBtn) {
       elements.toggleAddShotBtn.addEventListener('click', toggleQuickShotForm);
+    }
+    if (elements.detailLogShotBtn) {
+      elements.detailLogShotBtn.addEventListener('click', () => {
+        if (elements.quickShotForm && elements.quickShotForm.style.display === 'none') {
+          toggleQuickShotForm();
+        }
+        if (elements.detailDialInSection) {
+          elements.detailDialInSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
     }
     if (elements.cancelShotBtn) {
       elements.cancelShotBtn.addEventListener('click', () => {
@@ -1023,7 +1225,6 @@
     elements.filePhotoInput.addEventListener('change', handleFileUpload);
     elements.startCameraBtn.addEventListener('click', startCamera);
     if (elements.btnMapsPhoto) elements.btnMapsPhoto.addEventListener('click', generateMapsSnapshot);
-    elements.doodlePhotoBtn.addEventListener('click', generateDoodlePhoto);
     elements.removePhotoBtn.addEventListener('click', removePhoto);
     elements.openCutoutStudioBtn.addEventListener('click', openCutoutStudio);
 
@@ -2034,23 +2235,9 @@
     const dd = elements.placeSuggestionsDropdown;
     if (!dd) return;
 
-    const rawQuery = elements.placeNameInput.value.trim();
-    const cityHint = elements.placeLocationInput ? elements.placeLocationInput.value.trim() : '';
-    const gmapsSearchUrl = buildGoogleMapsUrl(rawQuery, null, null, cityHint, lastKnownCity);
-
-    const mapsFallbackHtml = `
-      <a href="${gmapsSearchUrl}" target="_blank" rel="noopener noreferrer" class="place-suggestion-maps-fallback" data-action="gmaps-fallback">
-        <span>🗺️ Not listed? Find "${escapeHtml(rawQuery)}" on Google Maps</span>
-        <span>↗</span>
-      </a>
-    `;
-
+    // If OSM doesn't find the café, hide the dropdown cleanly and let the user type freely!
     if (!currentPlaceSuggestions || currentPlaceSuggestions.length === 0) {
-      dd.innerHTML = `
-        <div class="place-suggestion-status">No OSM match for "${escapeHtml(rawQuery)}" — keep typing or look it up on Google Maps:</div>
-        ${mapsFallbackHtml}
-      `;
-      dd.style.display = 'block';
+      hidePlaceSuggestions();
       return;
     }
 
@@ -2065,7 +2252,7 @@
           ${item.address ? `<div class="place-suggestion-addr">${escapeHtml(item.address)}</div>` : ''}
         </div>
       </div>
-    `).join('') + mapsFallbackHtml;
+    `).join('');
 
     dd.querySelectorAll('.place-suggestion-item').forEach(el => {
       el.addEventListener('mousedown', (e) => {
@@ -2074,13 +2261,6 @@
         selectPlaceSuggestion(idx);
       });
     });
-
-    const fallbackLink = dd.querySelector('[data-action="gmaps-fallback"]');
-    if (fallbackLink) {
-      fallbackLink.addEventListener('mousedown', (e) => {
-        e.stopPropagation();
-      });
-    }
 
     dd.style.display = 'block';
   }
@@ -2548,7 +2728,8 @@
     if (currentTab === 'places') {
       renderPlaces();
     } else if (currentTab === 'bags') {
-      renderBags();
+      if (bagsSubMode === 'world') initOrUpdateWorldGlobe();
+      else renderBags();
     }
   }
 
@@ -2598,6 +2779,7 @@
 
     const items = getFilteredAndSortedLogs().filter(l => l.entryType === 'place');
     elements.placesGrid.innerHTML = '';
+    elements.placesGrid.classList.remove('is-single', 'is-odd');
 
     if (items.length === 0) {
       const hasAnyPlace = allPlaces.length > 0;
@@ -2629,6 +2811,12 @@
       const resetBtn = document.getElementById('emptyResetPlaceFiltersBtn');
       if (resetBtn) resetBtn.addEventListener('click', resetSearchAndFilters);
       return;
+    }
+
+    if (items.length === 1) {
+      elements.placesGrid.classList.add('is-single');
+    } else if (items.length % 2 === 1) {
+      elements.placesGrid.classList.add('is-odd');
     }
 
     items.forEach((place, idx) => {
@@ -3221,6 +3409,9 @@
 
     if (elements.sharePlaceBtn) {
       elements.sharePlaceBtn.style.display = isBag ? 'none' : 'inline-flex';
+    }
+    if (elements.detailLogShotBtn) {
+      elements.detailLogShotBtn.style.display = isBag ? 'inline-flex' : 'none';
     }
 
     const photos = getPlaceAggregatedPhotos(log);
@@ -3960,6 +4151,21 @@
 
     const coverPhotoVal = formPhotos[0] || elements.photoDataUrl.value || '';
 
+    // Custom personalized backup illustration (uses actual logged café name or grain details!)
+    const backupIllustration = type === 'bag'
+      ? (window.createCustomGrainBagSVG
+          ? window.createCustomGrainBagSVG({
+              name,
+              roaster,
+              origin: elements.bagOriginInput.value.trim(),
+              process: elements.bagProcessInput.value,
+              tags: Array.from(selectedTags)
+            })
+          : getDefaultSVG(true))
+      : (window.createCustomPlaceFacadeSVG
+          ? window.createCustomPlaceFacadeSVG(name, location)
+          : getDefaultSVG(false));
+
     const logData = {
       id: editingLogId || (type + '-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4)),
       entryType: type,
@@ -3976,9 +4182,9 @@
       flavorProfile: flavorProfile,
       tags: Array.from(selectedTags),
       notes: elements.notesInput.value.trim(),
-      photo: coverPhotoVal || getDefaultSVG(type === 'bag'),
+      photo: coverPhotoVal || backupIllustration,
       photos: formPhotos.length > 0 ? [...formPhotos] : (coverPhotoVal ? [coverPhotoVal] : []),
-      isCutout: isCurrentPhotoCutout
+      isCutout: coverPhotoVal ? isCurrentPhotoCutout : (type === 'bag')
     };
 
     if (isCurrentPhotoCutout) {
@@ -4014,18 +4220,32 @@
         }
       }
 
-      // Level 4: If user only provided a city/address without exact pin, try geocoding city center quietly (never blocks save!)
-      if ((isNaN(latFromInput) || isNaN(lngFromInput)) && (city || location) && window.LocationResolver) {
+      // Level 4: If user typed Name + City (no coords yet), first try finding the exact café in that city, then fallback to city_center!
+      if ((isNaN(latFromInput) || isNaN(lngFromInput)) && (city || location)) {
         try {
-          const fallback = await window.LocationResolver.resolveManualFallback({ name, city, address: location });
-          if (fallback) {
-            if (fallback.city) city = fallback.city;
-            if (fallback.country) country = fallback.country;
-            if (fallback.lat != null && fallback.lng != null) {
-              latFromInput = fallback.lat;
-              lngFromInput = fallback.lng;
-              locationSource = 'manual';
-              locationPrecision = 'city_center';
+          let exactHit = null;
+          if (window.OsmService && name && (city || location)) {
+            const matches = await window.OsmService.searchPhoton(`${name} ${city || location}`, { limit: 3 });
+            exactHit = matches.find(m => m.isCafe && !m.isCityLike);
+          }
+          if (exactHit && exactHit.lat != null && exactHit.lng != null) {
+            latFromInput = exactHit.lat;
+            lngFromInput = exactHit.lng;
+            if (!city && exactHit.city) city = exactHit.city;
+            if (!country && exactHit.country) country = exactHit.country;
+            locationSource = 'search';
+            locationPrecision = 'exact';
+          } else if (window.LocationResolver) {
+            const fallback = await window.LocationResolver.resolveManualFallback({ name, city, address: location });
+            if (fallback) {
+              if (fallback.city) city = fallback.city;
+              if (fallback.country) country = fallback.country;
+              if (fallback.lat != null && fallback.lng != null) {
+                latFromInput = fallback.lat;
+                lngFromInput = fallback.lng;
+                locationSource = 'manual';
+                locationPrecision = 'city_center';
+              }
             }
           }
         } catch (e) {

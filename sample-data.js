@@ -430,4 +430,107 @@ const SAMPLE_COFFEES = [
   }
 ];
 
+function createCustomPlaceFacadeSVG(name, city) {
+  const cleanName = String(name || 'Specialty Coffee').trim();
+  const cleanCity = String(city || '').trim();
+  const palettes = [
+    { bg: '#FDF7ED', wall: '#4A3B32', awning: '#E07A5F', win: '#FFF6EB', text: '#B05B3B' },
+    { bg: '#F0F7F6', wall: '#3D5A5B', awning: '#E8B44F', win: '#E6F2F2', text: '#3D5A5B' },
+    { bg: '#F6F2EE', wall: '#2E231C', awning: '#81B29A', win: '#E8F0ED', text: '#2E604A' },
+    { bg: '#FDF3F1', wall: '#5C3D3B', awning: '#F2CC8F', win: '#FFF9F2', text: '#8C4A32' }
+  ];
+  let hash = 0;
+  for (let i = 0; i < cleanName.length; i++) hash = (hash * 31 + cleanName.charCodeAt(i)) >>> 0;
+  const p = palettes[hash % palettes.length];
+
+  const signSvg = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+    x: 200, y: 112, maxWidth: 210, baseFontSize: 15, minFontSize: 10,
+    fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: p.text
+  });
+  const citySvg = cleanCity
+    ? buildAdaptiveSvgText(cleanCity.toUpperCase(), {
+        x: 200, y: 278, maxWidth: 220, baseFontSize: 11, minFontSize: 9,
+        fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '800', fill: '#7E7068'
+      })
+    : '';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600">
+    <rect width="400" height="300" fill="${p.bg}" rx="16"/>
+    <rect x="52" y="84" width="296" height="172" rx="8" fill="${p.wall}" stroke="#2D211A" stroke-width="3"/>
+    <polygon points="40,126 360,126 372,154 28,154" fill="${p.awning}" stroke="#2D211A" stroke-width="2.5"/>
+    <rect x="82" y="168" width="102" height="74" rx="5" fill="${p.win}" stroke="#2D211A" stroke-width="2.2"/>
+    <rect x="216" y="168" width="102" height="88" rx="5" fill="${p.win}" stroke="#2D211A" stroke-width="2.2"/>
+    <rect x="86" y="92" width="228" height="28" rx="6" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.2"/>
+    ${signSvg}
+    <circle cx="133" cy="208" r="14" fill="#FFFFFF" stroke="#2D211A" stroke-width="2"/>
+    <text x="133" y="214" text-anchor="middle" font-size="14">☕</text>
+    ${citySvg}
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function createCustomGrainBagSVG(grain = {}) {
+  const roaster = String(grain.roaster || 'Roaster').trim().toUpperCase();
+  const name = String(grain.name || 'Coffee Grain').trim().toUpperCase();
+  const origin = String(grain.origin || 'Specialty Beans').trim().toUpperCase();
+  const process = String(grain.process || 'WHOLE BEAN').trim().toUpperCase();
+  const tags = Array.isArray(grain.tags) ? grain.tags.slice(0, 4) : [];
+
+  const palettes = [
+    { pouch: '#C8D6AF', ridge: '#A9B890', accent: '#B05B3B', pillBg: '#FDF0EC', noteBg: '#F3EBE1' },
+    { pouch: '#FFDFD3', ridge: '#E8BCAD', accent: '#E56B6F', pillBg: '#FFF2EB', noteBg: '#FCECE8' },
+    { pouch: '#F3DFC1', ridge: '#D9BE98', accent: '#8C532B', pillBg: '#FCF5EB', noteBg: '#F6EDE0' },
+    { pouch: '#D5E5E4', ridge: '#B2CCCA', accent: '#3D5A5B', pillBg: '#EEF7F6', noteBg: '#E6F0EF' }
+  ];
+  let hash = 0;
+  const seed = `${roaster}-${name}`;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  const p = palettes[hash % palettes.length];
+
+  const roasterSvg = buildAdaptiveSvgText(roaster, { y: 144, maxWidth: 182, baseFontSize: 18, minFontSize: 11 });
+  const nameSvg = buildAdaptiveSvgText(name, { y: 190, maxWidth: 182, baseFontSize: 18, minFontSize: 11, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '800', fill: p.accent });
+  const originSvg = buildAdaptiveSvgText(origin, { y: 210, maxWidth: 182, baseFontSize: 11.5, minFontSize: 9, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '700', fill: '#7E7068' });
+  const processSvg = buildAdaptiveSvgText(process, { y: 242, maxWidth: 146, baseFontSize: 10.5, minFontSize: 8.5, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '700', fill: p.accent });
+
+  const noteCoords = [[110, 265, 152, 280], [205, 265, 247, 280], [110, 295, 152, 310], [205, 295, 247, 310]];
+  const notesSvg = tags.map((tag, i) => {
+    const [rx, ry, tx, ty] = noteCoords[i];
+    const cleanTag = String(tag).slice(0, 12);
+    return `
+      <rect x="${rx}" y="${ry}" width="85" height="22" rx="6" fill="${p.noteBg}"/>
+      ${buildAdaptiveSvgText(cleanTag, { x: tx, y: ty, maxWidth: 76, baseFontSize: 10, minFontSize: 8, fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '700', fill: '#2D211A' })}
+    `;
+  }).join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+    <defs>
+      <clipPath id="customBagClip">
+        <rect x="103" y="116" width="194" height="248" rx="10"/>
+      </clipPath>
+    </defs>
+    <path d="M 86,40 L 314,40 C 330,40 338,48 340,65 L 348,405 C 350,425 336,440 316,440 L 84,440 C 64,440 50,425 52,405 L 60,65 C 62,48 70,40 86,40 Z"
+          fill="#FFFFFF" stroke="#2D211A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 90,44 L 310,44 C 322,44 330,52 332,65 L 340,402 C 342,418 330,432 314,432 L 86,432 C 70,432 58,418 60,402 L 68,65 C 70,52 78,44 90,44 Z"
+          fill="${p.pouch}" stroke="#2D211A" stroke-width="3"/>
+    <line x1="80" y1="58" x2="320" y2="58" stroke="${p.ridge}" stroke-width="2" stroke-dasharray="3,3"/>
+    <line x1="80" y1="68" x2="320" y2="68" stroke="${p.ridge}" stroke-width="2" stroke-dasharray="3,3"/>
+    <rect x="95" y="110" width="210" height="260" rx="14" fill="#FFFDF8" stroke="#2D211A" stroke-width="3"/>
+    <g clip-path="url(#customBagClip)">
+      ${roasterSvg}
+      <line x1="120" y1="156" x2="280" y2="156" stroke="#2D211A" stroke-width="2"/>
+      ${nameSvg}
+      ${originSvg}
+      <rect x="122" y="226" width="156" height="24" rx="12" fill="${p.pillBg}" stroke="${p.accent}" stroke-width="1.5"/>
+      ${processSvg}
+      ${notesSvg}
+      <text x="200" y="348" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="11" fill="#7E7068">KohiLog • Whole Bean</text>
+    </g>
+    <circle cx="200" cy="395" r="9" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+    <circle cx="200" cy="395" r="2.5" fill="#2D211A"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+window.createCustomPlaceFacadeSVG = createCustomPlaceFacadeSVG;
+window.createCustomGrainBagSVG = createCustomGrainBagSVG;
 window.SAMPLE_COFFEES = SAMPLE_COFFEES;

@@ -430,40 +430,147 @@ const SAMPLE_COFFEES = [
   }
 ];
 
+// 6 Distinct Cute Kawaii Café Architectural Storefronts (chosen deterministically by café name)
 function createCustomPlaceFacadeSVG(name, city) {
   const cleanName = String(name || 'Specialty Coffee').trim();
   const cleanCity = String(city || '').trim();
-  const palettes = [
-    { bg: '#FDF7ED', wall: '#4A3B32', awning: '#E07A5F', win: '#FFF6EB', text: '#B05B3B' },
-    { bg: '#F0F7F6', wall: '#3D5A5B', awning: '#E8B44F', win: '#E6F2F2', text: '#3D5A5B' },
-    { bg: '#F6F2EE', wall: '#2E231C', awning: '#81B29A', win: '#E8F0ED', text: '#2E604A' },
-    { bg: '#FDF3F1', wall: '#5C3D3B', awning: '#F2CC8F', win: '#FFF9F2', text: '#8C4A32' }
-  ];
   let hash = 0;
   for (let i = 0; i < cleanName.length; i++) hash = (hash * 31 + cleanName.charCodeAt(i)) >>> 0;
-  const p = palettes[hash % palettes.length];
+  const variant = hash % 6;
 
-  const signSvg = buildAdaptiveSvgText(cleanName.toUpperCase(), {
-    x: 200, y: 112, maxWidth: 210, baseFontSize: 15, minFontSize: 10,
-    fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: p.text
-  });
   const citySvg = cleanCity
     ? buildAdaptiveSvgText(cleanCity.toUpperCase(), {
-        x: 200, y: 278, maxWidth: 220, baseFontSize: 11, minFontSize: 9,
+        x: 200, y: 282, maxWidth: 230, baseFontSize: 10.5, minFontSize: 8.5,
         fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: '800', fill: '#7E7068'
       })
     : '';
 
+  let bodySvg = '';
+
+  if (variant === 0) {
+    // 1. Parisian Arched Arcade + Striped Terracotta Awning + Bistro Table
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 97, maxWidth: 186, baseFontSize: 13.5, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#2D211A'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#FDF7ED" rx="16"/>
+      <path d="M 48,256 L 48,112 Q 92,82 136,112 L 136,256 Z" fill="#E8DEC8" stroke="#2D211A" stroke-width="3"/>
+      <path d="M 156,256 L 156,112 Q 200,82 244,112 L 244,256 Z" fill="#EFE7D6" stroke="#2D211A" stroke-width="3"/>
+      <path d="M 264,256 L 264,112 Q 308,82 352,112 L 352,256 Z" fill="#E8DEC8" stroke="#2D211A" stroke-width="3"/>
+      <polygon points="116,118 284,118 298,154 102,154" fill="#E07A5F" stroke="#2D211A" stroke-width="3"/>
+      <polygon points="140,118 164,118 158,154 134,154" fill="#FFFDF8"/>
+      <polygon points="188,118 212,118 212,154 188,154" fill="#FFFDF8"/>
+      <polygon points="236,118 260,118 266,154 242,154" fill="#FFFDF8"/>
+      <rect x="96" y="78" width="208" height="28" rx="6" fill="#FFFFFF" stroke="#2D211A" stroke-width="2.4"/>
+      ${sign}
+      <ellipse cx="200" cy="230" rx="34" ry="11" fill="#FFFFFF" stroke="#2D211A" stroke-width="2.5"/>
+      <line x1="200" y1="241" x2="200" y2="264" stroke="#2D211A" stroke-width="3"/>
+      <circle cx="200" cy="222" r="7" fill="#E07A5F" stroke="#2D211A" stroke-width="2"/>
+    `;
+  } else if (variant === 1) {
+    // 2. Nordic Slate-Teal Corner Roastery + Honey Canopy + Hanging Plant
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 103, maxWidth: 196, baseFontSize: 14, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#3D5A5B'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#F0F7F6" rx="16"/>
+      <rect x="48" y="78" width="304" height="178" rx="10" fill="#3D5A5B" stroke="#2D211A" stroke-width="3"/>
+      <polygon points="36,118 364,118 376,148 24,148" fill="#F2CC8F" stroke="#2D211A" stroke-width="2.6"/>
+      <rect x="74" y="160" width="112" height="78" rx="6" fill="#E6F2F2" stroke="#2D211A" stroke-width="2.2"/>
+      <line x1="130" y1="160" x2="130" y2="238" stroke="#2D211A" stroke-width="2"/>
+      <rect x="214" y="160" width="112" height="96" rx="6" fill="#D5E8E8" stroke="#2D211A" stroke-width="2.2"/>
+      <circle cx="295" cy="184" r="14" fill="#81B29A" stroke="#2D211A" stroke-width="2"/>
+      <circle cx="282" cy="190" r="10" fill="#6AA085" stroke="#2D211A" stroke-width="2"/>
+      <rect x="92" y="84" width="216" height="28" rx="6" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.2"/>
+      ${sign}
+    `;
+  } else if (variant === 2) {
+    // 3. Japanese Kissaten Dark Walnut + Warm Shoji Window + Noren Curtain
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 100, maxWidth: 196, baseFontSize: 13.5, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#B05B3B'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#FAF4EB" rx="16"/>
+      <rect x="58" y="76" width="284" height="182" rx="8" fill="#4A3B32" stroke="#2D211A" stroke-width="3"/>
+      <rect x="92" y="82" width="216" height="26" rx="6" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.2"/>
+      ${sign}
+      <rect x="82" y="124" width="106" height="114" rx="5" fill="#FFF3DC" stroke="#2D211A" stroke-width="2.4"/>
+      <line x1="135" y1="124" x2="135" y2="238" stroke="#2D211A" stroke-width="2"/>
+      <line x1="82" y1="162" x2="188" y2="162" stroke="#2D211A" stroke-width="2"/>
+      <line x1="82" y1="200" x2="188" y2="200" stroke="#2D211A" stroke-width="2"/>
+      <rect x="212" y="124" width="106" height="134" rx="5" fill="#FFFBF2" stroke="#2D211A" stroke-width="2.4"/>
+      <rect x="212" y="124" width="34" height="44" fill="#3D5A5B" stroke="#2D211A" stroke-width="2"/>
+      <rect x="248" y="124" width="34" height="44" fill="#3D5A5B" stroke="#2D211A" stroke-width="2"/>
+      <rect x="284" y="124" width="34" height="44" fill="#3D5A5B" stroke="#2D211A" stroke-width="2"/>
+      <circle cx="135" cy="144" r="10" fill="#F2CC8F" stroke="#2D211A" stroke-width="2"/>
+    `;
+  } else if (variant === 3) {
+    // 4. Italian Espresso Bar Terracotta Stucco + Cream Arch + Potted Olive Tree
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 102, maxWidth: 196, baseFontSize: 14, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#8C3F28'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#FCF3EC" rx="16"/>
+      <rect x="54" y="74" width="292" height="184" rx="12" fill="#E89A7E" stroke="#2D211A" stroke-width="3"/>
+      <rect x="92" y="84" width="216" height="28" rx="6" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.4"/>
+      ${sign}
+      <path d="M 134,258 L 134,166 A 66,46 0 0 1 266,166 L 266,258 Z" fill="#FFF8EE" stroke="#2D211A" stroke-width="3"/>
+      <rect x="156" y="206" width="88" height="52" rx="4" fill="#5C4033" stroke="#2D211A" stroke-width="2.4"/>
+      <rect x="178" y="190" width="44" height="16" rx="4" fill="#E07A5F" stroke="#2D211A" stroke-width="2"/>
+      <!-- Potted olive trees -->
+      <rect x="76" y="226" width="26" height="30" rx="4" fill="#B05B3B" stroke="#2D211A" stroke-width="2.2"/>
+      <circle cx="89" cy="208" r="18" fill="#81B29A" stroke="#2D211A" stroke-width="2.2"/>
+      <rect x="298" y="226" width="26" height="30" rx="4" fill="#B05B3B" stroke="#2D211A" stroke-width="2.2"/>
+      <circle cx="311" cy="208" r="18" fill="#81B29A" stroke="#2D211A" stroke-width="2.2"/>
+    `;
+  } else if (variant === 4) {
+    // 5. Botanical Sage Glasshouse Café + Arched Conservatory Roof
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 112, maxWidth: 194, baseFontSize: 13.5, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#2E604A'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#EEF6F2" rx="16"/>
+      <path d="M 60,256 L 60,126 Q 200,48 340,126 L 340,256 Z" fill="#FFFFFF" stroke="#2D211A" stroke-width="3"/>
+      <path d="M 60,126 Q 200,48 340,126 L 340,140 L 60,140 Z" fill="#81B29A" stroke="#2D211A" stroke-width="2.5"/>
+      <rect x="94" y="94" width="212" height="28" rx="14" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.4"/>
+      ${sign}
+      <line x1="145" y1="140" x2="145" y2="256" stroke="#2D211A" stroke-width="2.2"/>
+      <line x1="255" y1="140" x2="255" y2="256" stroke="#2D211A" stroke-width="2.2"/>
+      <circle cx="102" cy="222" r="20" fill="#A5C9B6" stroke="#2D211A" stroke-width="2"/>
+      <circle cx="298" cy="218" r="22" fill="#81B29A" stroke="#2D211A" stroke-width="2"/>
+      <rect x="174" y="196" width="52" height="60" rx="6" fill="#F2CC8F" stroke="#2D211A" stroke-width="2.4"/>
+      <circle cx="216" cy="228" r="3" fill="#2D211A"/>
+    `;
+  } else {
+    // 6. Minimalist Travertine Micro-Bar + Round Porthole Window + Outdoor Bench
+    const sign = buildAdaptiveSvgText(cleanName.toUpperCase(), {
+      x: 200, y: 102, maxWidth: 196, baseFontSize: 14, minFontSize: 9.5,
+      fontFamily: "'Fredoka', sans-serif", fontWeight: '700', fill: '#2D211A'
+    });
+    bodySvg = `
+      <rect width="400" height="300" fill="#F6F1EA" rx="16"/>
+      <rect x="52" y="76" width="296" height="180" rx="14" fill="#EFE6DA" stroke="#2D211A" stroke-width="3"/>
+      <rect x="92" y="84" width="216" height="28" rx="6" fill="#FFFFFF" stroke="#2D211A" stroke-width="2.4"/>
+      ${sign}
+      <circle cx="138" cy="182" r="44" fill="#DDEAE9" stroke="#2D211A" stroke-width="3"/>
+      <circle cx="138" cy="182" r="14" fill="#FFFDF8" stroke="#2D211A" stroke-width="2"/>
+      <text x="138" y="187" text-anchor="middle" font-size="14">☕</text>
+      <rect x="224" y="136" width="88" height="120" rx="8" fill="#2E231C" stroke="#2D211A" stroke-width="3"/>
+      <rect x="238" y="150" width="60" height="58" rx="4" fill="#F9E8D2" stroke="#FFFDF8" stroke-width="2"/>
+      <!-- Outdoor wooden bench -->
+      <rect x="82" y="236" width="112" height="12" rx="4" fill="#E07A5F" stroke="#2D211A" stroke-width="2.2"/>
+      <line x1="94" y1="248" x2="94" y2="262" stroke="#2D211A" stroke-width="3"/>
+      <line x1="182" y1="248" x2="182" y2="262" stroke="#2D211A" stroke-width="3"/>
+    `;
+  }
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600">
-    <rect width="400" height="300" fill="${p.bg}" rx="16"/>
-    <rect x="52" y="84" width="296" height="172" rx="8" fill="${p.wall}" stroke="#2D211A" stroke-width="3"/>
-    <polygon points="40,126 360,126 372,154 28,154" fill="${p.awning}" stroke="#2D211A" stroke-width="2.5"/>
-    <rect x="82" y="168" width="102" height="74" rx="5" fill="${p.win}" stroke="#2D211A" stroke-width="2.2"/>
-    <rect x="216" y="168" width="102" height="88" rx="5" fill="${p.win}" stroke="#2D211A" stroke-width="2.2"/>
-    <rect x="86" y="92" width="228" height="28" rx="6" fill="#FFFDF8" stroke="#2D211A" stroke-width="2.2"/>
-    ${signSvg}
-    <circle cx="133" cy="208" r="14" fill="#FFFFFF" stroke="#2D211A" stroke-width="2"/>
-    <text x="133" y="214" text-anchor="middle" font-size="14">☕</text>
+    ${bodySvg}
     ${citySvg}
   </svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);

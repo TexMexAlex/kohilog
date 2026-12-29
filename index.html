@@ -347,10 +347,10 @@
                   <button type="button" class="bean-star" data-rating="4" aria-label="4 stars">★</button>
                   <button type="button" class="bean-star" data-rating="5" aria-label="5 stars">★</button>
                 </div>
-                <label class="favorite-toggle-card favorite-pill-compact" title="Toggle favorite" aria-label="Toggle favorite">
-                  <input type="checkbox" id="favoriteCheckbox" class="sr-only">
+                <button type="button" id="favoriteToggleBtn" class="favorite-toggle-card favorite-pill-compact" title="Toggle favorite" aria-label="Toggle favorite" aria-pressed="false">
                   <span class="fav-heart-icon" aria-hidden="true">🤍</span>
-                </label>
+                </button>
+                <input type="hidden" id="favoriteCheckbox" value="false">
               </div>
               <input type="hidden" id="ratingInput" value="">
             </div>
@@ -385,9 +385,6 @@
               </label>
               <button type="button" id="scanBagLabelBtn" class="btn btn-primary btn-sm" style="display: none;" title="Scan bag label to auto-fill grain fields">
                 <span aria-hidden="true">✨</span> Scan label
-              </button>
-              <button type="button" id="btnMapsPhoto" class="btn btn-secondary btn-sm">
-                <span aria-hidden="true">🗺️</span> Map Card
               </button>
               <button type="button" id="openCutoutStudioBtn" class="btn btn-primary btn-sm btn-cutout" style="display: none;">
                 <span aria-hidden="true">✂️</span> Cutout

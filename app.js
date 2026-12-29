@@ -243,7 +243,6 @@
     bagPasteFallbackBox: document.getElementById('bagPasteFallbackBox'),
     bagLabelTextInput: document.getElementById('bagLabelTextInput'),
     parseBagTextBtn: document.getElementById('parseBagTextBtn'),
-    btnMapsPhoto: document.getElementById('btnMapsPhoto'),
     openCutoutStudioBtn: document.getElementById('openCutoutStudioBtn'),
     removePhotoBtn: document.getElementById('removePhotoBtn'),
     placePhotosStrip: document.getElementById('placePhotosStrip'),
@@ -284,6 +283,7 @@
     addCustomTagBtn: document.getElementById('addCustomTagBtn'),
     selectedTagsList: document.getElementById('selectedTagsList'),
     notesInput: document.getElementById('notesInput'),
+    favoriteToggleBtn: document.getElementById('favoriteToggleBtn'),
     favoriteCheckbox: document.getElementById('favoriteCheckbox'),
 
     // Cutout Studio Modal
@@ -998,14 +998,14 @@
       else closeModal(top);
     });
 
-    // Favorite toggle card sync in form
-    elements.favoriteCheckbox.addEventListener('change', () => {
-      const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
-      if (favCard) {
-        favCard.classList.toggle('active', elements.favoriteCheckbox.checked);
-        favCard.querySelector('.fav-heart-icon').textContent = elements.favoriteCheckbox.checked ? '❤️' : '🤍';
-      }
-    });
+    // Compact Favorite button in form (plain button — zero mobile hidden-checkbox scroll jump!)
+    if (elements.favoriteToggleBtn) {
+      elements.favoriteToggleBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const nextVal = elements.favoriteCheckbox.value !== 'true';
+        setFormFavoriteUI(nextVal);
+      });
+    }
 
     // Data Modal & Storage Alert Triggers
     elements.openDataModalBtn.addEventListener('click', () => {
@@ -1224,7 +1224,6 @@
     // Photo input handlers
     elements.filePhotoInput.addEventListener('change', handleFileUpload);
     elements.startCameraBtn.addEventListener('click', startCamera);
-    if (elements.btnMapsPhoto) elements.btnMapsPhoto.addEventListener('click', generateMapsSnapshot);
     elements.removePhotoBtn.addEventListener('click', removePhoto);
     elements.openCutoutStudioBtn.addEventListener('click', openCutoutStudio);
 
@@ -1351,12 +1350,11 @@
       elements.modalEmojiIcon.textContent = '☕';
       elements.saveCoffeeBtn.textContent = isEditing ? 'Update Place' : 'Save Place';
       elements.photoSectionLabel.textContent = 'Photo';
-      elements.photoBadgeTag.textContent = '📸 Snap or Map';
-      elements.photoPlaceholderTitle.textContent = 'Snap a photo or use a map card';
-      elements.photoPlaceholderSub.textContent = 'Optional — cute placeholder used if empty';
+      elements.photoBadgeTag.textContent = '📸 Photo-first';
+      elements.photoPlaceholderTitle.textContent = 'Snap or pick a café photo';
+      elements.photoPlaceholderSub.textContent = 'Optional — custom café illustration used if empty';
       elements.ratingLabelText.textContent = 'Overall Rating';
       elements.openCutoutStudioBtn.style.display = 'none';
-      if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'inline-flex';
     } else {
       elements.fieldsSectionPlace.style.display = 'none';
       elements.fieldsSectionBag.style.display = 'flex';
@@ -1375,7 +1373,6 @@
       elements.photoPlaceholderTitle.textContent = 'Snap or scan your coffee bag first';
       elements.photoPlaceholderSub.textContent = 'Tap Scan label to auto-fill or Cutout for a sticker!';
       elements.ratingLabelText.textContent = 'Overall Rating';
-      if (elements.btnMapsPhoto) elements.btnMapsPhoto.style.display = 'none';
 
       updateLiveRatio();
 
@@ -3969,10 +3966,7 @@
         if (elements.extraDetailsToggle) elements.extraDetailsToggle.open = true;
       }
 
-      elements.favoriteCheckbox.checked = !!existingLog.favorite;
-      const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
-      favCard.classList.toggle('active', !!existingLog.favorite);
-      favCard.querySelector('.fav-heart-icon').textContent = existingLog.favorite ? '❤️' : '🤍';
+      setFormFavoriteUI(!!existingLog.favorite);
 
       setRatingValue(existingLog.rating != null ? existingLog.rating : null);
 
@@ -4008,10 +4002,7 @@
 
       clearPhotoPreview();
 
-      elements.favoriteCheckbox.checked = false;
-      const favCard = elements.favoriteCheckbox.closest('.favorite-toggle-card');
-      favCard.classList.remove('active');
-      favCard.querySelector('.fav-heart-icon').textContent = '🤍';
+      setFormFavoriteUI(false);
     }
 
     renderSelectedTags();
@@ -4021,6 +4012,17 @@
     if (window.innerWidth > 768) {
       if (defaultType === 'place') elements.placeNameInput.focus();
       else elements.bagNameInput.focus();
+    }
+  }
+
+  function setFormFavoriteUI(isFav) {
+    const active = Boolean(isFav);
+    if (elements.favoriteCheckbox) elements.favoriteCheckbox.value = active ? 'true' : 'false';
+    if (elements.favoriteToggleBtn) {
+      elements.favoriteToggleBtn.classList.toggle('active', active);
+      elements.favoriteToggleBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      const icon = elements.favoriteToggleBtn.querySelector('.fav-heart-icon');
+      if (icon) icon.textContent = active ? '❤️' : '🤍';
     }
   }
 
@@ -4178,7 +4180,7 @@
       aromaRating: aromaRating,
       price: priceVal,
       currency: elements.currencyInput.value,
-      favorite: elements.favoriteCheckbox.checked,
+      favorite: elements.favoriteCheckbox ? elements.favoriteCheckbox.value === 'true' : false,
       flavorProfile: flavorProfile,
       tags: Array.from(selectedTags),
       notes: elements.notesInput.value.trim(),
